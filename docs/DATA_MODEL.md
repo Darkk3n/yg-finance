@@ -1,0 +1,433 @@
+# Data Model — yg-finance ("Finanzas YG")
+
+> Source of truth for the database schema. Read this before creating migrations, models (SQLAlchemy/SQLModel), Pydantic schemas or API endpoints.
+
+## 1. Context
+
+- **Users:** exactly 2 people (a couple) in one shared household. Both see **all** data.
+- **Cards and accounts are shared** (no owner). What matters per record is **who entered it** (`created_by_user_id`) and **who it's for / who pays it** (`responsible_user_id`), which can differ: one person may log a purchase the other will pay.
+- **Stack:** React + Vite PWA → FastAPI (Python) on Vercel Functions → Postgres on Neon.
+- **Auth:** passkeys (WebAuthn, Face ID) via `py_webauthn`; session cookie (`HttpOnly`, `Secure`, `SameSite=Strict`). No public sign-up.
+- **Origin:** replaces the `Deudas` sheet of the spreadsheet `GASTOS GAR.xlsx` (see §7).
+- **Language:** all identifiers (tables, columns, enums, API fields) are English. User-facing data and labels are Spanish (see seeds in §5.3).
+- **Environments:** local Postgres in a container (Podman + `docker-compose.yml`) for development; Neon in production. The schema reaches both only through Alembic migrations.
+- **v1 is online-only.** Offline support may come later (see §8), so some choices here prepare for it.
+
+## 2. Conventions (apply to every table)
+
+| Rule | Detail |
+|---|---|
+| Primary keys | `id UUID`. For `expenses`, the **client generates** the UUID (future offline sync, idempotent retries). Other tables may default to `gen_random_uuid()`. |
+| Money | `NUMERIC(12,2)`, currency is always MXN. Python side uses `Decimal`. **Never** `float`. |
+| Timestamps | `TIMESTAMPTZ`, stored in UTC. |
+| Household time zone | `America/Mexico_City`. Use it for anything that depends on "today" or on which pay period a date belongs to. |
+| Audit columns | Domain tables have `created_at`, `updated_at`, `created_by_user_id`. `created_by_user_id` is set by the server from the session, never from the request body. |
+| Responsibility | `expenses`, `installment_plans` and `recurring_expenses` have `responsible_user_id`: the person the expense is for and who pays it. `NULL` = shared by both. The UI defaults it to the current user but lets them pick the other person or "Both". |
+| Deletes | Domain tables use soft delete: `deleted_at TIMESTAMPTZ NULL`. Queries filter `deleted_at IS NULL`. |
+| Scoping | Every domain table has `household_id`, and every query filters by the current user's household. |
+| Naming | `snake_case`, plural table names, FK columns end in `_id`. |
+
+### 2.1 Pay periods (core concept)
+
+Income arrives twice a month, so everything is planned per **pay period** ("quincena").
+
+- A pay period is identified by `(period_month DATE, period_half SMALLINT)`.
+  - `period_month` = first day of the month (e.g. `2027-01-01`).
+  - `period_half` = `1` (payday on the **15th**) or `2` (payday on the **last day of the month**; the sheet labels it "30").
+- **Payday date** of a period: half 1 → day 15; half 2 → last day of that month.
+- Columns that hold a month (`start_month`, `end_month`, `first_charge_month`, …) always store the **first day of the month**. Add a `CHECK (EXTRACT(DAY FROM col) = 1)`.
+
+## 3. Enums
+
+```sql
+CREATE TYPE payment_method_kind AS ENUM ('credit_card', 'store_card', 'debit', 'cash', 'transfer');
+CREATE TYPE recurrence_kind     AS ENUM ('every_pay_period', 'monthly', 'one_time');
+CREATE TYPE challenge_purpose   AS ENUM ('register', 'login');
+```
+
+Enum values are English in code and DB; the UI shows Spanish labels (e.g. `every_pay_period` → "Cada quincena", `monthly` → "Mensual", `one_time` → "Una sola vez").
+
+- `every_pay_period`: charged/received in **both** halves of each month (e.g. salary; "Luz" 150 each quincena).
+- `monthly`: once a month, in the half given by `pay_half` (e.g. streaming subscriptions).
+- `one_time`: a single occurrence in `(start_month, pay_half)` (e.g. aguinaldo).
+
+## 4. Auth tables
+
+```sql
+CREATE TABLE households (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name        TEXT NOT NULL,
+    timezone    TEXT NOT NULL DEFAULT 'America/Mexico_City',
+    currency    CHAR(3) NOT NULL DEFAULT 'MXN',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE users (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id  UUID NOT NULL REFERENCES households(id),
+    display_name  TEXT NOT NULL,
+    email         TEXT NOT NULL UNIQUE,          -- lowercase, used as WebAuthn user name
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE passkeys (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    credential_id  BYTEA NOT NULL UNIQUE,
+    public_key     BYTEA NOT NULL,
+    sign_count     BIGINT NOT NULL DEFAULT 0,
+    transports     TEXT[] NOT NULL DEFAULT '{}',
+    device_label   TEXT,                          -- e.g. "iPhone", "MacBook"
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_used_at   TIMESTAMPTZ
+);
+
+-- Stored in the DB because serverless functions keep no memory between requests.
+CREATE TABLE auth_challenges (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID REFERENCES users(id) ON DELETE CASCADE,   -- NULL allowed for login before user is known
+    challenge   BYTEA NOT NULL,
+    purpose     challenge_purpose NOT NULL,
+    expires_at  TIMESTAMPTZ NOT NULL,                          -- now() + 5 minutes
+    used_at     TIMESTAMPTZ
+);
+
+CREATE TABLE sessions (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash    BYTEA NOT NULL UNIQUE,           -- SHA-256 of the cookie token; never store the raw token
+    user_agent    TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_seen_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at    TIMESTAMPTZ NOT NULL,            -- 60 days, sliding
+    revoked_at    TIMESTAMPTZ
+);
+
+-- The only way to register. Single use. Sign-up endpoint rejects anything else.
+CREATE TABLE invites (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id  UUID NOT NULL REFERENCES households(id),
+    email         TEXT NOT NULL,
+    code_hash     BYTEA NOT NULL UNIQUE,
+    expires_at    TIMESTAMPTZ NOT NULL,
+    used_at       TIMESTAMPTZ,
+    used_by_user_id UUID REFERENCES users(id)
+);
+
+CREATE TABLE recovery_codes (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash  BYTEA NOT NULL,
+    used_at    TIMESTAMPTZ
+);
+```
+
+**Auth rules**
+- The first household, its invites and both users are created by a seed/CLI script, not an endpoint.
+- Every protected route depends on a FastAPI `current_user` dependency (valid, non-revoked, non-expired session) → otherwise `401`.
+- Rate-limit the login, register and recovery endpoints.
+
+## 5. Domain tables
+
+```sql
+CREATE TABLE payment_methods (
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id       UUID NOT NULL REFERENCES households(id),
+    name               TEXT NOT NULL,                 -- "BBVA", "Banamex", "Liverpool", "Efectivo"
+    kind               payment_method_kind NOT NULL,
+    pay_half           SMALLINT CHECK (pay_half IN (1, 2)),   -- fixed quincena in which this card is always paid; NULL for cash/debit
+    statement_cut_day  SMALLINT CHECK (statement_cut_day BETWEEN 1 AND 31),  -- optional, informational only
+    due_day            SMALLINT CHECK (due_day BETWEEN 1 AND 31),            -- optional, informational only
+    is_active          BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ,
+    UNIQUE (household_id, name)
+);
+
+CREATE TABLE categories (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id  UUID NOT NULL REFERENCES households(id),
+    name          TEXT NOT NULL,                  -- "Hogar", "Suscripciones", "Comida", "Gasolina", "Compras"
+    icon          TEXT,
+    sort_order    INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ,
+    UNIQUE (household_id, name)
+);
+
+-- Salary, aguinaldo, other income.
+CREATE TABLE incomes (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id  UUID NOT NULL REFERENCES households(id),
+    user_id       UUID NOT NULL REFERENCES users(id),      -- who receives it
+    name          TEXT NOT NULL,                           -- "Salario", "Aguinaldo 2026"
+    amount        NUMERIC(12,2) NOT NULL CHECK (amount > 0),  -- per occurrence (salary: per quincena)
+    recurrence    recurrence_kind NOT NULL,
+    pay_half      SMALLINT CHECK (pay_half IN (1, 2)),     -- required for 'monthly' and 'one_time'
+    start_month   DATE NOT NULL,
+    end_month     DATE,                                    -- inclusive; NULL = open-ended. Must equal start_month for 'one_time'
+    replaces_id   UUID REFERENCES incomes(id),             -- set when this row supersedes an older amount
+    notes         TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ
+);
+
+-- Fixed costs and subscriptions ("Fijo", "BBVA Fijo" rows).
+CREATE TABLE recurring_expenses (
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id       UUID NOT NULL REFERENCES households(id),
+    name               TEXT NOT NULL,                      -- "Luz", "Camioneta", "YouTube"
+    amount             NUMERIC(12,2) NOT NULL CHECK (amount > 0),   -- per occurrence
+    category_id        UUID REFERENCES categories(id),
+    payment_method_id  UUID REFERENCES payment_methods(id),  -- NULL = paid in cash/transfer outside cards
+    responsible_user_id UUID REFERENCES users(id),           -- who it's for / pays it; NULL = shared
+    recurrence         recurrence_kind NOT NULL,
+    pay_half           SMALLINT CHECK (pay_half IN (1, 2)),  -- for 'monthly'/'one_time'; defaults to payment_method.pay_half
+    start_month        DATE NOT NULL,
+    end_month          DATE,                                 -- inclusive; NULL = open-ended
+    replaces_id        UUID REFERENCES recurring_expenses(id),
+    notes              TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ
+);
+
+-- Purchases paid in installments ("meses sin intereses"): BBVA / Banamex / Liverpool rows.
+CREATE TABLE installment_plans (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id            UUID NOT NULL REFERENCES households(id),
+    name                    TEXT NOT NULL,                       -- "Mac", "Lentes", "Switch 2"
+    responsible_user_id     UUID REFERENCES users(id),           -- who it's for / pays it; NULL = shared
+    payment_method_id       UUID NOT NULL REFERENCES payment_methods(id),
+    category_id             UUID REFERENCES categories(id),
+    total_amount            NUMERIC(12,2) NOT NULL CHECK (total_amount > 0),
+    installment_count       SMALLINT NOT NULL CHECK (installment_count > 0),
+    installment_amount      NUMERIC(12,2) NOT NULL CHECK (installment_amount > 0),  -- stored, not derived: banks round
+    first_charge_month      DATE NOT NULL,                       -- may be in the past
+    payoff_amount_override  NUMERIC(12,2),                       -- bank's quoted payoff ("Para liquidar"), if known
+    paid_off_month          DATE,                                -- set when liquidated early; no charges from this month on
+    notes                   TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ
+);
+
+-- Day-to-day and one-off spending (the "Contado" detail lists). Main screen of the app.
+CREATE TABLE expenses (
+    id                 UUID PRIMARY KEY,                         -- generated by the client
+    household_id       UUID NOT NULL REFERENCES households(id),
+    amount             NUMERIC(12,2) NOT NULL CHECK (amount > 0),
+    description        TEXT NOT NULL,                            -- "Sam's", "Gasolina", "Woofland"
+    spent_on           DATE NOT NULL,
+    category_id        UUID REFERENCES categories(id),
+    payment_method_id  UUID REFERENCES payment_methods(id),
+    responsible_user_id UUID REFERENCES users(id),               -- who it's for / pays it; NULL = shared
+    period_month       DATE NOT NULL,                            -- pay period this expense counts against
+    period_half        SMALLINT NOT NULL CHECK (period_half IN (1, 2)),
+    notes              TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID NOT NULL REFERENCES users(id), deleted_at TIMESTAMPTZ
+);
+
+CREATE INDEX ix_expenses_period ON expenses (household_id, period_month, period_half) WHERE deleted_at IS NULL;
+CREATE INDEX ix_expenses_spent_on ON expenses (household_id, spent_on DESC) WHERE deleted_at IS NULL;
+CREATE INDEX ix_expenses_responsible ON expenses (household_id, responsible_user_id, period_month) WHERE deleted_at IS NULL;
+```
+
+**Validation rules (enforce in Pydantic and, where possible, CHECK constraints)**
+- `end_month >= start_month` when present.
+- `recurrence = 'one_time'` ⇒ `end_month = start_month` and `pay_half` is set.
+- `recurrence = 'monthly'` ⇒ `pay_half` set, or inherited from the payment method at creation.
+- An amount change (e.g. "Camioneta" 5500 → 6000) is **not** an UPDATE of `amount`: set `end_month` on the old row, insert a new row with `replaces_id` pointing to it. History stays intact.
+- `installment_amount × installment_count` may differ slightly from `total_amount` (rounding). Allow it.
+
+### 5.1 Budgets (v1, built last)
+
+```sql
+-- Monthly spending limit per category. Replaces the sheet's "Presupuesto" row.
+CREATE TABLE category_budgets (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id        UUID NOT NULL REFERENCES households(id),
+    category_id         UUID NOT NULL REFERENCES categories(id),
+    responsible_user_id UUID REFERENCES users(id),     -- whose budget; NULL = shared
+    amount              NUMERIC(12,2) NOT NULL CHECK (amount > 0),   -- per calendar month
+    start_month         DATE NOT NULL,
+    end_month           DATE,                          -- inclusive; NULL = open-ended
+    replaces_id         UUID REFERENCES category_budgets(id),         -- amount changes: same pattern as recurring_expenses
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ
+);
+```
+- **Spent** in a month = Σ `expenses.amount` with that `category_id`, same `responsible_user_id`, and `spent_on` in that calendar month. Recurring expenses and installments are **not** counted (they're commitments, not discretionary spending).
+- Show spent / budget / remaining and % used per category for the current month.
+
+### 5.2 Fuel tracking (v1, built last)
+
+Based on the user's fuel sheets (date, liters, amount paid, odometer; optionally station and the car's estimated range before/after filling).
+
+```sql
+CREATE TABLE vehicles (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    household_id  UUID NOT NULL REFERENCES households(id),
+    name          TEXT NOT NULL,                 -- "Taos"
+    is_active     BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ,
+    UNIQUE (household_id, name)
+);
+
+CREATE TABLE fuel_logs (
+    id               UUID PRIMARY KEY,                       -- generated by the client
+    household_id     UUID NOT NULL REFERENCES households(id),
+    vehicle_id       UUID NOT NULL REFERENCES vehicles(id),
+    filled_on        DATE NOT NULL,
+    filled_at_time   TIME,                                   -- optional
+    liters           NUMERIC(8,3) NOT NULL CHECK (liters > 0),
+    total_cost       NUMERIC(12,2) NOT NULL CHECK (total_cost > 0),
+    odometer_km      INTEGER NOT NULL CHECK (odometer_km >= 0),
+    is_full_tank     BOOLEAN NOT NULL DEFAULT true,          -- efficiency is only computed between full tanks
+    station          TEXT,
+    range_before_km  INTEGER,                                -- car's estimated range before filling
+    range_after_km   INTEGER,                                -- and after
+    expense_id       UUID UNIQUE REFERENCES expenses(id),    -- the matching expense, if one was created
+    notes            TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_by_user_id UUID NOT NULL REFERENCES users(id), deleted_at TIMESTAMPTZ
+);
+CREATE INDEX ix_fuel_logs_vehicle ON fuel_logs (vehicle_id, odometer_km) WHERE deleted_at IS NULL;
+```
+- Saving a fuel log can optionally create the linked expense (category Transporte, chosen payment method and responsible person) **in the same transaction**, so gas isn't entered twice.
+- `odometer_km` must be greater than the previous log's for that vehicle.
+- Derived per log (vs. the previous log of the same vehicle): km driven, days elapsed, price per liter (`total_cost / liters`), km per liter (full-tank to full-tank: km since the previous full tank ÷ liters added since then), cost per km. Summary per vehicle per month; comparison by station.
+
+### 5.3 Category seed list
+
+Seed these per household, in Spanish because users see them (`sort_order` in this order):
+
+| sort | `name` (stored, shown in UI) | meaning |
+|---|---|---|
+| 1 | Vivienda | Housing |
+| 2 | Supermercado | Groceries |
+| 3 | Restaurantes y comida a domicilio | Restaurants & delivery |
+| 4 | Transporte | Transportation |
+| 5 | Suscripciones | Subscriptions |
+| 6 | Tecnología | Technology |
+| 7 | Ropa y accesorios | Clothing & accessories |
+| 8 | Salud | Health |
+| 9 | Entretenimiento | Entertainment |
+| 10 | Mascotas | Pets |
+| 11 | Regalos y familia | Gifts & family |
+| 12 | Otros | Other |
+
+Users can add, rename and reorder later.
+
+## 6. Derived logic (computed, never stored)
+
+### 6.1 Default pay period for a new expense
+The UI pre-fills `(period_month, period_half)`; the user can change it.
+- No payment method, or `kind IN ('cash','debit','transfer')`: the period containing `spent_on` (day ≤ 15 → half 1, else half 2).
+- Card with `pay_half = h`: the first period with half `h` whose payday date is **on or after** `spent_on`.
+
+### 6.2 Is a plan/row active in a period `(m, h)`?
+- **Recurring expense / income:** `start_month <= m` and (`end_month IS NULL` or `m <= end_month`), and
+  - `every_pay_period` → counts in both halves;
+  - `monthly` / `one_time` → counts only when `h = pay_half` (or the payment method's `pay_half` if NULL).
+- **Installment plan:** `first_charge_month <= m <= first_charge_month + (installment_count − 1) months`, and (`paid_off_month IS NULL` or `m < paid_off_month`), and `h = payment_method.pay_half`.
+
+### 6.3 Pay-period forecast (replaces sheet rows 49–50)
+For each period in a requested range:
+```
+income   = Σ incomes active in the period
+outflow  = Σ recurring_expenses active + Σ installment_amount of active plans + Σ expenses with that period
+balance  = income − outflow
+```
+Return totals plus breakdowns by payment method, by category and by responsible person (user A / user B / shared). Incomes are attributed by `incomes.user_id`.
+
+**Per-person forecast** (the main view for each user; the sheet today is one person's view):
+```
+person_income   = Σ incomes where user_id = person
+person_outflow  = Σ outflows where responsible_user_id = person
+                + shared_split × Σ outflows where responsible_user_id IS NULL
+person_balance  = person_income − person_outflow
+```
+`shared_split` is always 0.5 (a constant, not configurable). Expenses always count for the person in `responsible_user_id`, regardless of who entered them or which card was used. Implement as a Python service function (or a Postgres function), not a table.
+
+### 6.4 Installment remaining balance (for payoff planning)
+```
+charges_done     = number of active months from first_charge_month whose payday date < today
+remaining_count  = installment_count − charges_done   (min 0)
+remaining_amount = payoff_amount_override ?? installment_amount × remaining_count
+```
+The plan's "end date" shown in the UI = `first_charge_month + (installment_count − 1) months`.
+
+### 6.5 Forecast grid (main screen; mirrors the `Deudas` sheet)
+
+The spreadsheet's layout is the target: **rows = items, columns = pay periods**, spanning several years (installments extend 2+ years ahead).
+
+`GET /forecast/grid?from=YYYY-MM&to=YYYY-MM&user_id=…` returns:
+- `periods`: ordered list of `(period_month, period_half)` in range.
+- `income` row: amount per period (§6.2).
+- `sections`, in this order:
+  1. Fixed expenses without a payment method.
+  2. One section per payment method, ordered by `pay_half` then name. Rows inside: its recurring expenses, its installment plans (each row shows `n/total` progress per cell, e.g. `3/18`), and one **"One-off"** row per payment method that sums `expenses` for each period (expandable to the individual expenses, like the sheet's "Contado" detail lists).
+  - Each section has a subtotal per period (sheet rows 53–55).
+- `total_outflow` per period (sheet row 49) and `balance` = income − outflow per period (sheet row 50).
+- Cells with no charge are omitted/null, not 0.
+- Amounts follow the per-person rules of §6.3 (shared rows count at 50%; the response marks such rows as shared).
+
+Default range: current month through the month the last active installment ends. UI design (horizontal scrolling, sticky first column, mobile layout) will be discussed when building it.
+
+## 7. Mapping from the `Deudas` sheet
+
+| Sheet element | Goes to |
+|---|---|
+| `C1` Salario (per quincena) | `incomes` — recurrence `every_pay_period` |
+| Aguinaldo (`Aguinado 2026!B1`) | `incomes` — recurrence `one_time` |
+| Columns `15` / `30` per month | `(period_month, period_half)` = `(…, 1)` / `(…, 2)` |
+| Column A group: `BBVA`, `Banamex`, `Liverpool`, `Palacio`, `Sears`, `BBVA Y` | `payment_methods`, all shared. Fixed `pay_half`: BBVA, Palacio → 1 (15th); BBVA Y, Banamex, Liverpool, Sears → 2 (end of month). Palacio and Sears have no purchases yet |
+| Column A label | Only says which card pays the row. **Not** a category |
+| `Fijo` rows (Luz, Camioneta, Mantenimiento Depto, Comida y Despensa, Agua) | `recurring_expenses`, `every_pay_period`, no payment method, `responsible_user_id` = the spreadsheet's owner (not shared) |
+| Other rows | `responsible_user_id` set per row when seeding; confirm with the user row by row |
+| `BBVA Fijo` rows (YouTube, Telmex, HBO MAX, Fox, Claude Code, …) | `recurring_expenses`, `monthly`, payment method BBVA |
+| Rows with `=total/months` (Lentes `7150/13`, Mac `24999/18`, NO SOPORTE `8096/24`, …) | `installment_plans` |
+| `Contado` row + its detail list (rows 61+: Woofland, Cable, Gasolina, Sam's, …) | `expenses` with that card and period |
+| `Presupuesto` row | `category_budgets` (§5.1) |
+| Row 49 "Suma de gastos corrientes" / row 50 remaining | Computed by §6.3 |
+| `Aguinado 2026` "Para liquidar" column | `installment_plans.payoff_amount_override` |
+
+Example rows:
+
+| Table | name | amount | recurrence / plan | payment method | start |
+|---|---|---|---|---|---|
+| incomes | Salario | 27849.06 | every_pay_period | — | 2026-12 |
+| recurring_expenses | Luz | 150.00 | every_pay_period | — | 2026-12 |
+| recurring_expenses | YouTube | 319.00 | monthly, half 1 | BBVA | 2026-12 |
+| installment_plans | Mac | total 24999.00 | 18 × 1388.83 | Banamex | first charge per bank statement |
+| expenses | Sam's | 689.26 | 2026-12, half 1 | BBVA | — |
+
+## 8. Scope
+
+### 8.1 In v1, built last (after the forecast grid works)
+- **Budgets per category** — tables in §5.1.
+- **Fuel consumption tracking** — tables in §5.2.
+
+### 8.2 Not in v1 (do not build yet; don't block them either)
+- Offline mode (IndexedDB + sync). Already prepared: client-generated `expenses.id`, soft deletes, `updated_at`.
+- Aguinaldo / payoff scenario simulator (uses §6.4).
+- Settling up between the two people (who owes whom). `responsible_user_id` already provides the data for it.
+
+### 8.3 Never
+- Multi-currency. Everything is MXN, permanently. Do not add currency columns.
+
+## 9. Decisions
+
+- Each card is always paid in the same quincena (`payment_methods.pay_half`); the statement cut-off date does not move it.
+- Cards are shared. Every expense records who entered it (`created_by_user_id`) and who it's for / pays it (`responsible_user_id`, `NULL` = both).
+- The sheet's "Fijo" expenses belong to one person only, not to both. Recurring expenses carry `responsible_user_id`, so forecasts attribute them correctly; entering day-to-day expenses is unaffected.
+- Categories are a new list (§5.3); the sheet's column A labels are card names, not categories.
+- Shared expenses (`responsible_user_id IS NULL`) are always split 50/50.
+- The forecast is generic per user (`user_id` parameter, defaults to the current user; either user can view the other's). **No user-specific logic anywhere** — no hardcoded user IDs, emails or names in code. Initially only one user enters income; a user with no `incomes` rows sees "No income set up yet" plus their outflows. Enabling the second user later is purely data, no code change.
+- The main forecast screen is a **multi-year grid like the spreadsheet** (§6.5). UI design to be discussed when that step is reached.
+- Single currency: MXN.
+
+## 10. Open questions
+
+- None blocking. UI design of the forecast grid will be discussed when building it.

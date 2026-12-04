@@ -1,0 +1,28 @@
+{
+  "name": "yg-finance",
+  "private": true,
+  "description": "Task runner for the yg-finance monorepo (tooling only, no app code).",
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "bootstrap": "pnpm install && uv sync --directory backend",
+    "dev": "pnpm db:up && concurrently --names api,web --prefix-colors blue,magenta --kill-others-on-fail \"pnpm:dev:api\" \"pnpm:dev:web\"",
+    "dev:api": "uv run --directory backend fastapi dev app/main.py --port 8000",
+    "dev:web": "pnpm --filter ./frontend dev",
+    "db:up": "podman compose up -d --wait",
+    "db:down": "podman compose down",
+    "db:logs": "podman compose logs -f postgres",
+    "db:psql": "podman exec -it yg-finance-db psql -U yg -d yg_finance",
+    "db:migrate": "uv run --directory backend alembic upgrade head",
+    "db:revision": "uv run --directory backend alembic revision --autogenerate -m",
+    "lint": "uv run --directory backend ruff check . && pnpm --filter ./frontend run --if-present lint",
+    "format": "uv run --directory backend ruff format . && pnpm --filter ./frontend run --if-present format",
+    "test": "uv run --directory backend pytest && pnpm --filter ./frontend run --if-present test",
+    "build": "pnpm --filter ./frontend build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
