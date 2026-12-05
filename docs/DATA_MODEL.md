@@ -373,7 +373,7 @@ The spreadsheet's layout is the target: **rows = items, columns = pay periods**,
 - Cells with no charge are omitted/null, not 0.
 - Amounts follow the per-person rules of §6.3 (shared rows count at 50%; the response marks such rows as shared).
 
-Default range: current month through the month the last active installment ends. UI design (horizontal scrolling, sticky first column, mobile layout) will be discussed when building it.
+Default range: current month through the month the last active installment ends. UI design (horizontal scrolling, sticky first column, mobile layout) is defined in the UI design phase (build step 1d) and recorded in `docs/UI_DESIGN.md`.
 
 ## 7. Mapping from the `Deudas` sheet
 
@@ -425,9 +425,9 @@ Example rows:
 - Categories are a new list (§5.3); the sheet's column A labels are card names, not categories.
 - Shared expenses (`responsible_user_id IS NULL`) are always split 50/50.
 - The forecast is generic per user (`user_id` parameter, defaults to the current user; either user can view the other's). **No user-specific logic anywhere** — no hardcoded user IDs, emails or names in code. Initially only one user enters income; a user with no `incomes` rows sees "No income set up yet" plus their outflows. Enabling the second user later is purely data, no code change.
-- The main forecast screen is a **multi-year grid like the spreadsheet** (§6.5). UI design to be discussed when that step is reached.
+- The main forecast screen is a **multi-year grid like the spreadsheet** (§6.5). UI design is defined in `docs/UI_DESIGN.md` (build step 1d).
 - Single currency: MXN.
 
 ## 10. Open questions
 
-- None blocking. UI design of the forecast grid will be discussed when building it.
+- None blocking. All UI design (including the forecast grid) is settled in build step 1d and recorded in `docs/UI_DESIGN.md`.
