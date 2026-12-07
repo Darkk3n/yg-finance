@@ -40,7 +40,7 @@ Income arrives twice a month, so everything is planned per **pay period** ("quin
 ## 3. Enums
 
 ```sql
-CREATE TYPE payment_method_kind AS ENUM ('credit_card', 'store_card', 'debit', 'cash', 'transfer');
+CREATE TYPE payment_method_kind AS ENUM ('credit_card', 'store_card');   -- cards only; cash/debit is not a payment method (§5.0)
 CREATE TYPE recurrence_kind     AS ENUM ('every_pay_period', 'monthly', 'one_time');
 CREATE TYPE challenge_purpose   AS ENUM ('register', 'login');
 ```
@@ -133,9 +133,9 @@ CREATE TABLE recovery_codes (
 CREATE TABLE payment_methods (
     id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     household_id       UUID NOT NULL REFERENCES households(id),
-    name               TEXT NOT NULL,                 -- "BBVA", "Banamex", "Liverpool", "Efectivo"
+    name               TEXT NOT NULL,                 -- "BBVA", "Banamex", "Liverpool", "Sears"
     kind               payment_method_kind NOT NULL,
-    pay_half           SMALLINT CHECK (pay_half IN (1, 2)),   -- fixed quincena in which this card is always paid; NULL for cash/debit
+    pay_half           SMALLINT NOT NULL CHECK (pay_half IN (1, 2)),   -- fixed quincena in which this card is always paid
     statement_cut_day  SMALLINT CHECK (statement_cut_day BETWEEN 1 AND 31),  -- optional, informational only
     due_day            SMALLINT CHECK (due_day BETWEEN 1 AND 31),            -- optional, informational only
     is_active          BOOLEAN NOT NULL DEFAULT true,
@@ -179,12 +179,13 @@ CREATE TABLE recurring_expenses (
     name               TEXT NOT NULL,                      -- "Luz", "Camioneta", "YouTube"
     amount             NUMERIC(12,2) NOT NULL CHECK (amount > 0),   -- per occurrence
     category_id        UUID REFERENCES categories(id),
-    payment_method_id  UUID REFERENCES payment_methods(id),  -- NULL = paid in cash/transfer outside cards
+    payment_method_id  UUID REFERENCES payment_methods(id),  -- NULL = paid from the cash/debit bucket (§5.0)
     responsible_user_id UUID REFERENCES users(id),           -- who it's for / pays it; NULL = shared
     recurrence         recurrence_kind NOT NULL,
     pay_half           SMALLINT CHECK (pay_half IN (1, 2)),  -- for 'monthly'/'one_time'; defaults to payment_method.pay_half
     start_month        DATE NOT NULL,
     end_month          DATE,                                 -- inclusive; NULL = open-ended
+    covers_category_id UUID REFERENCES categories(id),       -- set-aside fund: cash/debit expenses in this category are paid from it (§5.0)
     replaces_id        UUID REFERENCES recurring_expenses(id),
     notes              TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -218,7 +219,7 @@ CREATE TABLE expenses (
     description        TEXT NOT NULL,                            -- "Sam's", "Gasolina", "Woofland"
     spent_on           DATE NOT NULL,
     category_id        UUID REFERENCES categories(id),
-    payment_method_id  UUID REFERENCES payment_methods(id),
+    payment_method_id  UUID REFERENCES payment_methods(id),      -- NULL = cash/debit bucket (§5.0)
     responsible_user_id UUID REFERENCES users(id),               -- who it's for / pays it; NULL = shared
     period_month       DATE NOT NULL,                            -- pay period this expense counts against
     period_half        SMALLINT NOT NULL CHECK (period_half IN (1, 2)),
@@ -239,6 +240,19 @@ CREATE INDEX ix_expenses_responsible ON expenses (household_id, responsible_user
 - An amount change (e.g. "Camioneta" 5500 → 6000) is **not** an UPDATE of `amount`: set `end_month` on the old row, insert a new row with `replaces_id` pointing to it. History stays intact.
 - `installment_amount × installment_count` may differ slightly from `total_amount` (rounding). Allow it.
 
+### 5.0 Card expenses vs. cash/debit expenses
+
+Day-to-day spending is tracked in two groups, both stored in `expenses` and entered the same way (amount, description, date, category, responsible person):
+
+- **Card expenses:** `payment_method_id` points to a credit card or store card (BBVA, Banamex, Liverpool, Sears, …).
+- **Cash/debit expenses:** `payment_method_id IS NULL`. One single bucket for physical cash, debit card and (rarely) bank transfers; it is not split by account and is not a row in `payment_methods`. UI label: "Efectivo / débito".
+
+Rules:
+- Each group has its **own screen** in the app (e.g. a list of cash/debit expenses by day); the exact UI is defined in `docs/UI_DESIGN.md`.
+- Both groups **count in the pay-period forecast** (§6.3) and both count toward **category budgets** (§5.1).
+- Installment plans always need a card (`installment_plans.payment_method_id` is `NOT NULL`).
+- **Set-aside funds:** a recurring expense with `covers_category_id` set is money set aside each period for that category (e.g. "Comida y Despensa" covers Supermercado). A cash/debit expense is **covered** when its category equals the `covers_category_id` of a recurring expense active in the expense's period. Covered expenses are logged normally and count toward budgets (§5.1), but **do not count in the forecast**: the fund's fixed amount already does. Overspending a fund is therefore not reflected in the forecast balance (accepted trade-off). Card expenses are never covered.
+
 ### 5.1 Budgets (v1, built last)
 
 ```sql
@@ -256,7 +270,7 @@ CREATE TABLE category_budgets (
     created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ
 );
 ```
-- **Spent** in a month = Σ `expenses.amount` with that `category_id`, same `responsible_user_id`, and `spent_on` in that calendar month. Recurring expenses and installments are **not** counted (they're commitments, not discretionary spending).
+- **Spent** in a month = Σ `expenses.amount` with that `category_id`, same `responsible_user_id`, and `spent_on` in that calendar month, **card and cash/debit expenses alike** (§5.0). A card purchase counts in the month it was made (`spent_on`), not the month it is paid (`period_month`). Recurring expenses and installments are **not** counted (they're commitments, not discretionary spending).
 - Show spent / budget / remaining and % used per category for the current month.
 
 ### 5.2 Fuel tracking (v1, built last)
@@ -323,7 +337,7 @@ Users can add, rename and reorder later.
 
 ### 6.1 Default pay period for a new expense
 The UI pre-fills `(period_month, period_half)`; the user can change it.
-- No payment method, or `kind IN ('cash','debit','transfer')`: the period containing `spent_on` (day ≤ 15 → half 1, else half 2).
+- Cash/debit (`payment_method_id IS NULL`): the period containing `spent_on` (day ≤ 15 → half 1, else half 2).
 - Card with `pay_half = h`: the first period with half `h` whose payday date is **on or after** `spent_on`.
 
 ### 6.2 Is a plan/row active in a period `(m, h)`?
@@ -336,7 +350,7 @@ The UI pre-fills `(period_month, period_half)`; the user can change it.
 For each period in a requested range:
 ```
 income   = Σ incomes active in the period
-outflow  = Σ recurring_expenses active + Σ installment_amount of active plans + Σ expenses with that period
+outflow  = Σ recurring_expenses active + Σ installment_amount of active plans + Σ expenses with that period, excluding covered expenses (§5.0)
 balance  = income − outflow
 ```
 Return totals plus breakdowns by payment method, by category and by responsible person (user A / user B / shared). Incomes are attributed by `incomes.user_id`.
@@ -366,7 +380,7 @@ The spreadsheet's layout is the target: **rows = items, columns = pay periods**,
 - `periods`: ordered list of `(period_month, period_half)` in range.
 - `income` row: amount per period (§6.2).
 - `sections`, in this order:
-  1. Fixed expenses without a payment method.
+  1. **Cash/debit** (§5.0): recurring expenses without a payment method (the sheet's `Fijo` rows), plus one **"One-off"** row summing cash/debit `expenses` per period, excluding covered expenses (§5.0) (expandable, like the card sections).
   2. One section per payment method, ordered by `pay_half` then name. Rows inside: its recurring expenses, its installment plans (each row shows `n/total` progress per cell, e.g. `3/18`), and one **"One-off"** row per payment method that sums `expenses` for each period (expandable to the individual expenses, like the sheet's "Contado" detail lists).
   - Each section has a subtotal per period (sheet rows 53–55).
 - `total_outflow` per period (sheet row 49) and `balance` = income − outflow per period (sheet row 50).
@@ -384,7 +398,7 @@ Default range: current month through the month the last active installment ends.
 | Columns `15` / `30` per month | `(period_month, period_half)` = `(…, 1)` / `(…, 2)` |
 | Column A group: `BBVA`, `Banamex`, `Liverpool`, `Palacio`, `Sears`, `BBVA Y` | `payment_methods`, all shared. Fixed `pay_half`: BBVA, Palacio → 1 (15th); BBVA Y, Banamex, Liverpool, Sears → 2 (end of month). Palacio and Sears have no purchases yet |
 | Column A label | Only says which card pays the row. **Not** a category |
-| `Fijo` rows (Luz, Camioneta, Mantenimiento Depto, Comida y Despensa, Agua) | `recurring_expenses`, `every_pay_period`, no payment method, `responsible_user_id` = the spreadsheet's owner (not shared) |
+| `Fijo` rows (Luz, Camioneta, Mantenimiento Depto, Comida y Despensa, Agua) | `recurring_expenses`, `every_pay_period`, no payment method, `responsible_user_id` = the spreadsheet's owner (not shared). "Comida y Despensa" gets `covers_category_id` = Supermercado (§5.0) |
 | Other rows | `responsible_user_id` set per row when seeding; confirm with the user row by row |
 | `BBVA Fijo` rows (YouTube, Telmex, HBO MAX, Fox, Claude Code, …) | `recurring_expenses`, `monthly`, payment method BBVA |
 | Rows with `=total/months` (Lentes `7150/13`, Mac `24999/18`, NO SOPORTE `8096/24`, …) | `installment_plans` |
@@ -420,10 +434,12 @@ Example rows:
 ## 9. Decisions
 
 - Each card is always paid in the same quincena (`payment_methods.pay_half`); the statement cut-off date does not move it.
+- `payment_methods` holds only credit cards and store cards. Cash, debit card and transfers are one "cash/debit" bucket, stored as `payment_method_id IS NULL`, with its own screen; it counts in the forecast and in budgets (§5.0).
 - Cards are shared. Every expense records who entered it (`created_by_user_id`) and who it's for / pays it (`responsible_user_id`, `NULL` = both).
 - The sheet's "Fijo" expenses belong to one person only, not to both. Recurring expenses carry `responsible_user_id`, so forecasts attribute them correctly; entering day-to-day expenses is unaffected.
 - Categories are a new list (§5.3); the sheet's column A labels are card names, not categories.
 - Shared expenses (`responsible_user_id IS NULL`) are always split 50/50.
+- Fixed set-aside amounts (e.g. "Comida y Despensa" for Supermercado) stay in the forecast; the cash/debit purchases paid from them are logged for budgets only and don't count in the forecast (§5.0, `covers_category_id`).
 - The forecast is generic per user (`user_id` parameter, defaults to the current user; either user can view the other's). **No user-specific logic anywhere** — no hardcoded user IDs, emails or names in code. Initially only one user enters income; a user with no `incomes` rows sees "No income set up yet" plus their outflows. Enabling the second user later is purely data, no code change.
 - The main forecast screen is a **multi-year grid like the spreadsheet** (§6.5). UI design is defined in `docs/UI_DESIGN.md` (build step 1d).
 - Single currency: MXN.
