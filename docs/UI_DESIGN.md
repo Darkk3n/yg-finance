@@ -129,7 +129,50 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 - The invite link (`/invite/:token`) is the only link meant to be shared.
 
 ## 4. Screens
-_Pending._
+
+Mockups: canvas page "Pantallas: Inicio y Nuevo gasto" (sample data). Screens still to define: expense list (Tarjetas / Efectivo / débito), expense detail/edit, forecast grid, incomes, recurring expenses, installment plans, payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+
+### 4.1 Inicio
+
+Shows **the signed-in user's share only** (per-person rules of DATA_MODEL §6.3: shared items count at 50%). No household-total view in v1.
+
+Layout, top to bottom:
+1. **Header:** caption with the current quincena range ("Quincena del 1 al 15 de diciembre") over the large title "Inicio".
+2. **Quincena card:** "Te queda esta quincena" with the balance in `display` size (red with `−` if negative); a caption with the days left until payday ("Faltan 9 días para el 15 dic"); below a separator, Ingreso (in `income` color) and Gastos side by side.
+3. **Siguiente quincena row:** label, date range and the next quincena's balance; the whole row opens Pronóstico.
+4. **Budget warnings** (from step 7): one row per category at ≥ 90% of its budget, in `warning` color; opens Presupuestos. Hidden when there are none or budgets aren't built yet.
+5. **Últimos gastos:** the 5 most recent expenses (any group, by `spent_on` then `created_at`), "Ver todos" opens Gastos. Two-line rows, **plain text, no category icons:** description (truncated with ellipsis) plus an "Ambos" badge if shared; second line "<card or Efectivo / débito> · <date>" ("Hoy", "Ayer", else "5 dic"); amount right-aligned. Tapping a row opens the expense detail.
+
+States:
+- **First use** (no incomes or no payment methods yet): the quincena card and next-quincena row are replaced by a **"Configura tu quincena" checklist**: Agrega tus tarjetas → ingresos → gastos fijos → meses sin intereses; each row opens that screen, done steps show a check and strike-through. The checklist disappears once there are cards and at least one income.
+- **No expenses:** Últimos gastos shows "Aún no hay gastos. Toca ＋ para registrar el primero."
+- **Loading:** skeleton blocks with the same shapes as the cards and rows (no spinner over the whole screen).
+- **Error:** the affected card shows "No se pudo cargar" with a "Reintentar" button; the rest of the screen stays usable.
+
+### 4.2 Nuevo gasto
+
+Opens as a **bottom sheet at almost full height** from the ＋ tab (centered modal on desktop). Title "Nuevo gasto", "Cancelar" at the top left; dismissing with typed data asks "¿Descartar este gasto?" first.
+
+Flow and fields, in order:
+1. **Monto:** large centered input, focused on open with the decimal keypad (`inputmode="decimal"`). Required, > 0, two decimals max; formatted as MXN on blur.
+2. **Descripción:** text, required. **Recent descriptions** appear as chips (most recently used first, up to ~8, horizontal scroll), labeled "Recientes (opcional)". Tapping one fills the description **plus category, payment method and "para quién"** from the last expense with that description. **It never fills the amount** (option A). Typing by hand works the same; the chips are hidden when there is no history.
+3. **Categoría:** row that opens a picker; defaults to empty ("Sin categoría" allowed, matching the nullable column).
+4. **Fecha:** defaults to today ("Hoy, 6 dic"); opens a date picker.
+5. **Pago:** chips, "Efectivo / débito" first, then active cards ordered by `pay_half` then name. Required (one is always selected; default "Efectivo / débito").
+6. **Para quién:** segmented control **Yo · Ambos · <other person's display name>**. Default "Yo".
+7. **Quincena:** pre-filled by DATA_MODEL §6.1 and recalculated when the date or payment method changes (until the user sets it by hand). Shown as the payday ("15 dic"), with a caption explaining why ("BBVA se paga en la quincena del 15. Cámbiala si este gasto cuenta en otra.").
+8. **Notas:** optional, collapsed behind an "Agregar" row.
+9. **Guardar:** full-width primary button at the bottom (thumb reach).
+
+A repeat expense is about **4 taps plus typing the amount**: ＋ → amount → recent chip → Guardar.
+
+States:
+- **Saving:** the button shows a spinner and "Guardando…"; the form is disabled.
+- **Success:** the sheet closes and a toast says "Gasto guardado". The screen underneath refreshes.
+- **Validation errors:** inline under the field, in Spanish, shown on save attempt (not while typing).
+- **API error:** the sheet stays open with the data intact; toast with the mapped Spanish message (§5) and the button re-enabled.
+
+**To validate in step 5:** the user originally pictured this as fully manual entry. Recents (option A) is the starting point, but try it in the real app; if it doesn't feel right, drop the chips and nothing else changes. Alternative kept in mind: a grey hint with the last amount in the amount field (option C).
 
 ## 5. Shared components and patterns
 _Pending._
