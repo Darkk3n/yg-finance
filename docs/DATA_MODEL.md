@@ -136,8 +136,8 @@ CREATE TABLE payment_methods (
     name               TEXT NOT NULL,                 -- "BBVA", "Banamex", "Liverpool", "Sears"
     kind               payment_method_kind NOT NULL,
     pay_half           SMALLINT NOT NULL CHECK (pay_half IN (1, 2)),   -- fixed quincena in which this card is always paid
-    statement_cut_day  SMALLINT CHECK (statement_cut_day BETWEEN 1 AND 31),  -- optional, informational only
-    due_day            SMALLINT CHECK (due_day BETWEEN 1 AND 31),            -- optional, informational only
+    statement_cut_day  SMALLINT NOT NULL CHECK (statement_cut_day BETWEEN 1 AND 31),  -- statement closes this day; purchases on or after it go to the next statement (§6.1)
+    due_day            SMALLINT NOT NULL CHECK (due_day BETWEEN 1 AND 31),            -- payment due day; only used to warn when pay_half would pay late (§6.1)
     is_active          BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ,
@@ -338,7 +338,11 @@ Users can add, rename and reorder later.
 ### 6.1 Default pay period for a new expense
 The UI pre-fills `(period_month, period_half)`; the user can change it.
 - Cash/debit (`payment_method_id IS NULL`): the period containing `spent_on` (day ≤ 15 → half 1, else half 2).
-- Card with `pay_half = h`: the first period with half `h` whose payday date is **on or after** `spent_on`.
+- Card with `pay_half = h` and `statement_cut_day = c`:
+  1. **Statement close date.** Let `cut(M) = min(c, last day of month M)`. If `spent_on < cut(month of spent_on)`, the purchase is on the statement closing on that date; otherwise (on or after the cut-off day) it is on the statement closing on `cut(next month)`.
+  2. **Payment period:** the first period with half `h` whose payday date is **strictly after** the close date.
+  - Example, BBVA G (`c = 5`, `h = 1`, due on the 24th): bought 3 dic → closes 5 dic → paid 15 dic; bought 5 or 6 dic → closes 5 ene → paid 15 ene; bought 29 nov → closes 5 dic → paid 15 dic.
+- **Late-payment check (card setup only, not per expense):** for a statement closing on `cut(M)`, its due date is the first date with day `min(due_day, last day of that month)` after the close date. If the payment period's payday from step 2 falls after that due date, the card form warns that this quincena would pay late. It is a warning, not a block.
 
 ### 6.2 Is a plan/row active in a period `(m, h)`?
 - **Recurring expense / income:** `start_month <= m` and (`end_month IS NULL` or `m <= end_month`), and
@@ -396,7 +400,7 @@ Default range: current month through the month the last active installment ends.
 | `C1` Salario (per quincena) | `incomes` — recurrence `every_pay_period` |
 | Aguinaldo (`Aguinado 2026!B1`) | `incomes` — recurrence `one_time` |
 | Columns `15` / `30` per month | `(period_month, period_half)` = `(…, 1)` / `(…, 2)` |
-| Column A group: `BBVA`, `Banamex`, `Liverpool`, `Palacio`, `Sears`, `BBVA Y` | `payment_methods`, all shared. Fixed `pay_half`: BBVA, Palacio → 1 (15th); BBVA Y, Banamex, Liverpool, Sears → 2 (end of month). Palacio and Sears have no purchases yet |
+| Column A group: `BBVA`, `Banamex`, `Liverpool`, `Palacio`, `Sears`, `BBVA Y` | `payment_methods`, all shared. Fixed `pay_half`: BBVA, Palacio → 1 (15th); BBVA Y, Banamex, Liverpool, Sears → 2 (end of month). Palacio and Sears have no purchases yet. In the app the sheet's `BBVA` is named "BBVA G". Cut-off and due days are entered per card at setup |
 | Column A label | Only says which card pays the row. **Not** a category |
 | `Fijo` rows (Luz, Camioneta, Mantenimiento Depto, Comida y Despensa, Agua) | `recurring_expenses`, `every_pay_period`, no payment method, `responsible_user_id` = the spreadsheet's owner (not shared). "Comida y Despensa" gets `covers_category_id` = Supermercado (§5.0) |
 | Other rows | `responsible_user_id` set per row when seeding; confirm with the user row by row |
@@ -433,7 +437,7 @@ Example rows:
 
 ## 9. Decisions
 
-- Each card is always paid in the same quincena (`payment_methods.pay_half`); the statement cut-off date does not move it.
+- Each card is always paid in the same quincena (`payment_methods.pay_half`). Every card has its own statement cut-off and due day (both required): the cut-off decides **which statement** a purchase lands on (a purchase on the cut-off day already goes to the next one), and `pay_half` decides **which quincena** that statement is paid in (§6.1). The due day is only used to warn about late payment at card setup.
 - `payment_methods` holds only credit cards and store cards. Cash, debit card and transfers are one "cash/debit" bucket, stored as `payment_method_id IS NULL`, with its own screen; it counts in the forecast and in budgets (§5.0).
 - Cards are shared. Every expense records who entered it (`created_by_user_id`) and who it's for / pays it (`responsible_user_id`, `NULL` = both).
 - The sheet's "Fijo" expenses belong to one person only, not to both. Recurring expenses carry `responsible_user_id`, so forecasts attribute them correctly; entering day-to-day expenses is unaffected.

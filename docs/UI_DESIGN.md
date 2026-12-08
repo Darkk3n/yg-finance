@@ -160,7 +160,7 @@ Flow and fields, in order:
 4. **Fecha:** defaults to today ("Hoy, 6 dic"); opens a date picker.
 5. **Pago:** chips, "Efectivo / débito" first, then active cards ordered by `pay_half` then name. Required (one is always selected; default "Efectivo / débito").
 6. **Para quién:** segmented control **Yo · Ambos · <other person's display name>**. Default "Yo". Shared ("Ambos") is in practice only used with cards; cash/debit expenses are personal. Not enforced (no data-model rule): "Ambos" stays available for cash/debit, but the default is always "Yo".
-7. **Quincena:** pre-filled by DATA_MODEL §6.1 and recalculated when the date or payment method changes (until the user sets it by hand). Shown as the payday ("15 dic"), with a caption explaining why ("BBVA se paga en la quincena del 15. Cámbiala si este gasto cuenta en otra.").
+7. **Quincena:** pre-filled by DATA_MODEL §6.1 (card cut-off day + the card's quincena) and recalculated when the date or payment method changes (until the user sets it by hand). Shown as the payday ("15 ene"), with a caption explaining why: for cards "BBVA G corta el día 5: este gasto se paga el 15 ene."; for cash/debit "Cuenta en la quincena en que lo gastaste."
 8. **Notas:** optional, collapsed behind an "Agregar" row.
 9. **Guardar:** full-width primary button at the bottom (thumb reach).
 
