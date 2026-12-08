@@ -204,11 +204,12 @@ CREATE TABLE installment_plans (
     installment_count       SMALLINT NOT NULL CHECK (installment_count > 0),
     installment_amount      NUMERIC(12,2) NOT NULL CHECK (installment_amount > 0),  -- stored, not derived: banks round
     first_charge_month      DATE NOT NULL,                       -- may be in the past
-    payoff_amount_override  NUMERIC(12,2),                       -- bank's quoted payoff ("Para liquidar"), if known
-    paid_off_month          DATE,                                -- set when liquidated early; no charges from this month on
+    payoff_amount_override  NUMERIC(12,2) CHECK (payoff_amount_override > 0),  -- bank's quoted payoff ("Para liquidar"); once paid off, the amount actually paid
+    paid_off_month          DATE,                                -- set when liquidated early: that month charges the payoff amount, later months nothing (§6.2)
     notes                   TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ
+    created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ,
+    CHECK (paid_off_month IS NULL OR payoff_amount_override IS NOT NULL)
 );
 
 -- Day-to-day and one-off spending (the "Contado" detail lists). Main screen of the app.
@@ -239,6 +240,7 @@ CREATE INDEX ix_expenses_responsible ON expenses (household_id, responsible_user
 - `recurrence = 'monthly'` ⇒ `pay_half` set, or inherited from the payment method at creation.
 - An amount change (e.g. "Camioneta" 5500 → 6000) is **not** an UPDATE of `amount`: set `end_month` on the old row, insert a new row with `replaces_id` pointing to it. History stays intact.
 - `installment_amount × installment_count` may differ slightly from `total_amount` (rounding). Allow it.
+- **Paying off a plan early ("Liquidar")** sets `paid_off_month` and `payoff_amount_override` (required together, enforced by the CHECK). `paid_off_month` must fall within the plan: `first_charge_month <= paid_off_month <= first_charge_month + (installment_count − 1) months`. Undoing a payoff clears `paid_off_month` (the amount may stay as a quote). A paid-off plan is never deleted: deleting is only for plans entered by mistake, and it removes past charges from the forecast.
 
 ### 5.0 Card expenses vs. cash/debit expenses
 
@@ -348,13 +350,13 @@ The UI pre-fills `(period_month, period_half)`; the user can change it.
 - **Recurring expense / income:** `start_month <= m` and (`end_month IS NULL` or `m <= end_month`), and
   - `every_pay_period` → counts in both halves;
   - `monthly` / `one_time` → counts only when `h = pay_half` (or the payment method's `pay_half` if NULL).
-- **Installment plan:** `first_charge_month <= m <= first_charge_month + (installment_count − 1) months`, and (`paid_off_month IS NULL` or `m < paid_off_month`), and `h = payment_method.pay_half`.
+- **Installment plan:** `first_charge_month <= m <= first_charge_month + (installment_count − 1) months`, and (`paid_off_month IS NULL` or `m <= paid_off_month`), and `h = payment_method.pay_half`. **Charge** in an active period: `payoff_amount_override` when `m = paid_off_month` (the payoff replaces that month's installment), otherwise `installment_amount`.
 
 ### 6.3 Pay-period forecast (replaces sheet rows 49–50)
 For each period in a requested range:
 ```
 income   = Σ incomes active in the period
-outflow  = Σ recurring_expenses active + Σ installment_amount of active plans + Σ expenses with that period, excluding covered expenses (§5.0)
+outflow  = Σ recurring_expenses active + Σ charge of active plans (§6.2) + Σ expenses with that period, excluding covered expenses (§5.0)
 balance  = income − outflow
 ```
 Return totals plus breakdowns by payment method, by category and by responsible person (user A / user B / shared). Incomes are attributed by `incomes.user_id`.
@@ -374,6 +376,7 @@ charges_done     = number of active months from first_charge_month whose payday 
 remaining_count  = installment_count − charges_done   (min 0)
 remaining_amount = payoff_amount_override ?? installment_amount × remaining_count
 ```
+For a paid-off plan (`paid_off_month` set) both are 0. The "Liquidar" form pre-fills its amount with `remaining_amount`, counting the installment of the payoff month as not yet paid (e.g. Mac on Banamex, 18 × 1,388.83 starting Oct 2026, paid off Dec 2026: 16 × 1,388.83 = 22,221.28).
 The plan's "end date" shown in the UI = `first_charge_month + (installment_count − 1) months`.
 
 ### 6.5 Forecast grid (main screen; mirrors the `Deudas` sheet)
@@ -385,13 +388,13 @@ The spreadsheet's layout is the target: **rows = items, columns = pay periods**,
 - `income` row: amount per period (§6.2).
 - `sections`, in this order:
   1. **Cash/debit** (§5.0): recurring expenses without a payment method (the sheet's `Fijo` rows), plus one **"One-off"** row summing cash/debit `expenses` per period, excluding covered expenses (§5.0) (expandable, like the card sections).
-  2. One section per payment method, ordered by `pay_half` then name. Rows inside: its recurring expenses, its installment plans (each row shows `n/total` progress per cell, e.g. `3/18`), and one **"One-off"** row per payment method that sums `expenses` for each period (expandable to the individual expenses, like the sheet's "Contado" detail lists).
+  2. One section per payment method, ordered by `pay_half` then name. Rows inside: its recurring expenses, its installment plans (each row shows `n/total` progress per cell, e.g. `3/18`; in the payoff month the cell holds the payoff amount, marked as paid off, and later cells are empty), and one **"One-off"** row per payment method that sums `expenses` for each period (expandable to the individual expenses, like the sheet's "Contado" detail lists).
   - Each section has a subtotal per period (sheet rows 53–55).
 - `total_outflow` per period (sheet row 49) and `balance` = income − outflow per period (sheet row 50).
 - Cells with no charge are omitted/null, not 0.
 - Amounts follow the per-person rules of §6.3 (shared rows count at 50%; the response marks such rows as shared).
 
-Default range: current month through the month the last active installment ends. UI design (horizontal scrolling, sticky first column, mobile layout) is defined in the UI design phase (build step 1d) and recorded in `docs/UI_DESIGN.md`.
+Default range: current month through the **later** of (a) the month the last active installment ends and (b) current month + 6 months, so the grid never shrinks to a couple of columns when no installment plans are active. The 6-month minimum is a starting value, to adjust after real use. UI design (horizontal scrolling, sticky first column, mobile layout) is defined in the UI design phase (build step 1d) and recorded in `docs/UI_DESIGN.md`.
 
 ## 7. Mapping from the `Deudas` sheet
 

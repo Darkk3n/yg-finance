@@ -130,7 +130,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto" and "Pantallas: Gastos" (sample data). Screens still to define: forecast grid, incomes, recurring expenses, installment plans, payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos" and "Pantallas: Pronóstico" (sample data). Screens still to define: incomes, recurring expenses, installment plans, payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
 
 ### 4.1 Inicio
 
@@ -213,6 +213,33 @@ The Nuevo gasto sheet (4.2) pre-filled, titled "Editar gasto".
 - Primary button "Guardar cambios"; below it a red text button **"Eliminar gasto"**, which opens the same confirmation dialog as the swipe.
 - After deleting: the sheet closes and a toast says "Gasto eliminado". (No undo in v1.)
 - Either user can edit or delete any household expense.
+
+### 4.6 Pronóstico
+
+The forecast grid of DATA_MODEL §6.5. Amounts are **the viewed person's share** (rows marked "Ambos" count at 50%); a caption says so ("Tu parte: lo marcado “Ambos” cuenta al 50%").
+
+**Grid (desktop, and phone "Ver cuadrícula")**
+- **Columns = quincenas**, two header rows: month ("Dic 2026") over the payday ("15", "31"). The current quincena column is tinted (`accent` at low opacity) and its header reads "15 · hoy" (just "15" on phone).
+- **Rows, in order:** Ingreso (`income` color) → **Efectivo / débito** section (recurring expenses without a card, then "Contado") → **one section per card**, ordered by `pay_half` then name (recurring expenses, installment plans, then "Contado") → **Total gastos** → **Saldo** (bold; negative in `negative` color with `−`).
+- **Section header rows** (`surface-2` background, semibold) show the section subtotal per quincena and a chevron; clicking/tapping collapses the section to that one row. Desktop starts with all sections expanded; "Contraer todo / Expandir todo" toggles them all.
+- Sections with no rows in the range are not shown (e.g. a card with nothing charged).
+- **Installment cells:** amount with `n/total` below in `caption` size, muted. After the last installment the cells are empty. In the month a plan was paid off early, the cell shows the payoff amount with "liquidado" below instead of `n/total`; later cells are empty (DATA_MODEL §6.2). The "Liquidar" flow itself is defined with the Meses sin intereses screen.
+- **Shared rows:** "Ambos" badge next to the name.
+- **"Contado"** (the sheet's word, kept on purpose): sum of the logged `expenses` of that group per quincena, excluding covered cash/debit expenses. Collapsed by default; expanding it adds one muted, indented row per expense ("Cinépolis · 3 dic") with its amount in its quincena column.
+- **Cells:** see §6 (no `$`, empty instead of 0, tabular figures, right-aligned).
+- **Sticky:** first column sticky on horizontal scroll; header rows sticky on vertical scroll; on desktop the Total gastos and Saldo rows are sticky at the bottom of the grid area so the balance is always visible.
+- **Tapping/clicking a cell:** on a recurring or installment row opens that item's edit screen; on "Contado" toggles its detail; on an expense detail row opens Editar gasto. Desktop highlights the hovered row and column.
+- **Range:** starts at the **current month** (no past quincenas by default) and runs to the end month of DATA_MODEL §6.5 (the last installment, but at least 6 months ahead). A range button ("Dic 2026 – Jun 2027") lets the user change start and end months (including past ones). A **"Hoy"** button scrolls back to the current quincena.
+- **Person switch:** segmented control **Yo | <other person's display name>**, default "Yo" (either user can view the other's forecast, DATA_MODEL §9). If the viewed person has no incomes: the Ingreso row shows "Sin ingresos registrados" and the balance is just the outflows.
+
+**Desktop:** full content width (exception to the 720 px column, §2). Toolbar: title + caption on the left; person switch, range, "Contraer todo" and "Hoy" on the right.
+
+**Phone:** two views of the same data, with a toggle in the header ("Ver cuadrícula" / "Ver quincena"); the choice is remembered on the device.
+- **Default: one quincena at a time.** Period switcher "‹ Quincena del 31 dic ›" (starts at the current quincena); a summary card with **Saldo** in large type (red if negative) and Ingreso / Gastos below; then one grouped list per section (only sections with charges in that quincena), the section subtotal in its header, rows with name, `n/total` and "Ambos" where they apply, amount on the right. "Contado" rows expand to their expenses.
+- **Grid:** the grid above in a horizontally scrolling card (about 3 quincenas visible); sections start collapsed on phone.
+- The phone is mainly for entering expenses; the full review happens on desktop.
+
+States: loading shows a skeleton grid (header + grey bars); error shows "No se pudo cargar el pronóstico" + "Reintentar"; no data at all (no incomes, cards or recurring expenses) shows the same "Configura tu quincena" checklist as Inicio.
 ## 5. Shared components and patterns
 _Pending._
 
