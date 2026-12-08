@@ -130,7 +130,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas page "Pantallas: Inicio y Nuevo gasto" (sample data). Screens still to define: expense list (Tarjetas / Efectivo / débito), expense detail/edit, forecast grid, incomes, recurring expenses, installment plans, payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto" and "Pantallas: Gastos" (sample data). Screens still to define: forecast grid, incomes, recurring expenses, installment plans, payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
 
 ### 4.1 Inicio
 
@@ -159,7 +159,7 @@ Flow and fields, in order:
 3. **Categoría:** row that opens a picker; defaults to empty ("Sin categoría" allowed, matching the nullable column).
 4. **Fecha:** defaults to today ("Hoy, 6 dic"); opens a date picker.
 5. **Pago:** chips, "Efectivo / débito" first, then active cards ordered by `pay_half` then name. Required (one is always selected; default "Efectivo / débito").
-6. **Para quién:** segmented control **Yo · Ambos · <other person's display name>**. Default "Yo".
+6. **Para quién:** segmented control **Yo · Ambos · <other person's display name>**. Default "Yo". Shared ("Ambos") is in practice only used with cards; cash/debit expenses are personal. Not enforced (no data-model rule): "Ambos" stays available for cash/debit, but the default is always "Yo".
 7. **Quincena:** pre-filled by DATA_MODEL §6.1 and recalculated when the date or payment method changes (until the user sets it by hand). Shown as the payday ("15 dic"), with a caption explaining why ("BBVA se paga en la quincena del 15. Cámbiala si este gasto cuenta en otra.").
 8. **Notas:** optional, collapsed behind an "Agregar" row.
 9. **Guardar:** full-width primary button at the bottom (thumb reach).
@@ -174,6 +174,45 @@ States:
 
 **To validate in step 5:** the user originally pictured this as fully manual entry. Recents (option A) is the starting point, but try it in the real app; if it doesn't feel right, drop the chips and nothing else changes. Alternative kept in mind: a grey hint with the last amount in the amount field (option C).
 
+### 4.3 Gastos
+
+Tab root with the title "Gastos" and a segmented control **"Tarjetas" | "Efectivo / débito"** (kept in the URL, `?group=cards|cash`).
+
+**Amounts in Gastos are full amounts**, as charged on the statement or paid in cash (a shared $689.26 shows as $689.26). Only Inicio and Pronóstico show the user's share. Both users see **all household expenses**; rows carry a tag when the expense is not the viewer's own: "Ambos" (shared, accent tint) or the other person's display name (neutral tint).
+
+**Tarjetas segment:** one row per active card, not a flat list (each card's next payment falls in a different quincena, so a single period filter doesn't fit).
+- Grouped by `pay_half`: "Se pagan el 15" and "Se pagan a fin de mes"; cards ordered by name inside each group.
+- Each row: card name; "<n> gastos · pago <date>" for the card's **next payment** period; the total of its expenses in that period (semibold), or "—" with "Sin gastos"; chevron. Tapping opens the card detail (4.4).
+- A caption under the control: "Lo registrado en cada tarjeta para su próximo pago. Fijos y meses sin intereses están en Pronóstico." (this list shows `expenses` only).
+- Empty (no cards yet): "Aún no tienes tarjetas" with a button "Agregar tarjeta" (opens `/payment-methods/new`).
+
+**Efectivo / débito segment:** a list by day for one quincena.
+- Period switcher card: "‹ Quincena del 1 al 15 dic ›" (44 px arrow buttons); defaults to the current quincena.
+- Summary card: "Gastado" total for the period; below it, one progress line per **set-aside fund** active in the period (e.g. "Fondo Comida y Despensa · $1,205.00 de $4,000.00"; DATA_MODEL §5.0). Bar in `accent`, turning `warning` from 90% and `negative` past 100%.
+- Day groups, newest first: header "Hoy, 6 dic" / "Ayer, 5 dic" / "3 dic" with the day subtotal on the right; rows show description, "<category>" (plus " · del fondo" when the expense is covered by a fund and therefore not counted in the forecast), amount.
+- Empty period: "Sin gastos en esta quincena."
+
+**Both segments:** loading shows skeleton rows; errors show "No se pudo cargar" + "Reintentar" in place of the list. No search or person filter in v1 (**revisit after real use**: the user will say whether a "Todos · Míos" filter is needed).
+
+**Swipe to delete** (any expense row, in both segments and in the card detail): swiping left reveals a red "Eliminar" action; tapping it (or a full swipe) **always opens a confirmation dialog** ("¿Eliminar «Sam's» por $689.26?" with "Eliminar" in red and "Cancelar"). Nothing is deleted without confirming. Tapping a row (without swiping) opens Editar gasto. Gesture details and motion go in §7.
+
+### 4.4 Card detail
+
+Pushed screen from Tarjetas (back button "‹ Gastos"; the tab bar stays visible).
+- Large title with the card name; caption "<Tarjeta de crédito | Tarjeta departamental> · se paga el 15 de cada mes" (or "a fin de mes").
+- Expenses grouped **by quincena**, newest first: header "<payday> · próximo pago" / "<payday> · pagado" with the period subtotal; rows show description, "<date> · <category>", tag (Ambos / other person), amount.
+- Older periods load as the user scrolls.
+- Empty: "Sin gastos registrados en esta tarjeta."
+- Editing the card itself (name, pay half, days) lives in Más › Tarjetas, not here.
+
+### 4.5 Editar gasto
+
+The Nuevo gasto sheet (4.2) pre-filled, titled "Editar gasto".
+- The quincena keeps its stored value; it is only recalculated if the user changes the date or payment method.
+- Footer caption "Registrado por <ti | name> · <date, time>" (from `created_by_user_id` / `created_at`).
+- Primary button "Guardar cambios"; below it a red text button **"Eliminar gasto"**, which opens the same confirmation dialog as the swipe.
+- After deleting: the sheet closes and a toast says "Gasto eliminado". (No undo in v1.)
+- Either user can edit or delete any household expense.
 ## 5. Shared components and patterns
 _Pending._
 
