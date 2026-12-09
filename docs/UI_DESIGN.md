@@ -130,7 +130,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos" and "Pantallas: Meses sin intereses" (sample data). Screens still to define: payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses" and "Pantallas: Tarjetas" (sample data). Screens still to define: categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
 
 ### 4.1 Inicio
 
@@ -327,6 +327,31 @@ Edit mode adds, above the form:
 - **"Así queda en el Pronóstico":** row "<payday>" with the payoff amount and "en lugar de la mensualidad de <amount>"; row "<next month> – <last month>" with "Ya no se cobra" and "<n> mensualidades menos".
 - **Liquidar** (primary) saves `paid_off_month` + `payoff_amount_override`; the sheets close back to the list and a toast says "Compra liquidada".
 - A paid-off plan's edit sheet replaces the progress card with "Liquidado en <mes> · <amount>" and a **"Deshacer liquidación"** text button (clears `paid_off_month`, after a confirmation).
+
+### 4.10 Tarjetas
+
+Mockups: canvas page "Pantallas: Tarjetas". Payment methods are called **tarjetas** in the UI (cash/debit is not one, DATA_MODEL §5.0).
+
+**List** (`/payment-methods`, pushed from Más › Configuración; back "‹ Más", ＋ opens Nueva tarjeta).
+- Caption: "Cada tarjeta se paga siempre en la misma quincena."
+- Grouped like Gastos: **"Se pagan el 15"** and **"Se pagan a fin de mes"**, cards ordered by name.
+- Rows: card name; second line "<Crédito | Departamental> · corta el <d> · límite el <d>"; chevron opens the edit sheet.
+- Archived cards (`is_active = false`) go in a collapsed **"Archivadas (n)"** row at the bottom; opening one shows its form with "Reactivar tarjeta" instead of "Archivar tarjeta".
+- Empty: "Aún no tienes tarjetas" + "Agregar tarjeta" (the first step of Inicio's "Configura tu quincena" checklist).
+
+**Form** (sheet; `/payment-methods/new`, `/payment-methods/:id`), title "Nueva tarjeta" / "Editar tarjeta":
+1. **Nombre** (required, unique in the household: API code `payment_method_name_taken` → "Ya tienes una tarjeta con ese nombre").
+2. **Tipo:** segmented **Crédito · Departamental** (`credit_card`, `store_card`). A label only; it changes no behavior.
+3. **Se paga:** segmented **El 15 · A fin de mes** (`pay_half`). No default on a new card: the user must pick one.
+4. **Día de corte** and **Fecha límite de pago** (`statement_cut_day`, `due_day`): both required, picked from 1–31. Caption: "Vienen en tu estado de cuenta. Una compra hecha el día de corte ya pasa al siguiente." Days past the end of a short month mean its last day (DATA_MODEL §6.1).
+5. **"Así se pagan tus compras":** a live preview of the next two statements from today, recalculated on every change (DATA_MODEL §6.1). Each row: "Del 5 nov al 4 dic" with "se pagan el 15 dic · vence el 24 dic". Shown once the quincena and both days are set.
+6. **Late-payment warning:** when the payday falls after the due date (DATA_MODEL §6.1 late-payment check), the preview rows turn `warning` color and a warning box appears: **"Pagarías tarde"** + "El estado de cuenta que corta el 20 dic vence el 5 ene, pero lo pagarías hasta el 15 ene." When the other quincena would be on time it adds "Si se paga <a fin de mes | el 15>, llegas a tiempo (<date>)." It is a warning only: Guardar stays enabled.
+7. Guardar / **Guardar cambios**. In edit mode a caption under the button: "Los gastos ya registrados conservan su quincena." (changing the cut-off or quincena only affects new expenses; stored `period_month`/`period_half` are not recalculated).
+
+**Archive instead of delete**
+- Edit mode shows **"Archivar tarjeta"** (accent text button, not red: it is reversible). Archiving hides the card from the Pago / Tarjeta chips and from Gastos › Tarjetas; its past expenses, card detail and Pronóstico history stay.
+- **Archiving is blocked while the card still charges something:** active or future compras a meses or gastos fijos. The dialog lists them ("Sears todavía tiene: Refrigerador (4 de 12), Seguro (mensual). Termínalos o cámbialos de tarjeta antes de archivarla.") with only an "Entendido" button. API code `payment_method_in_use`.
+- **"Eliminar tarjeta"** (red, with confirmation) appears only for a card with no expenses, plans or recurring items ever recorded (a card added by mistake).
 
 ## 5. Shared components and patterns
 _Pending._
