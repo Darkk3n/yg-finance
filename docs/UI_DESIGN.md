@@ -129,7 +129,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses", "Pantallas: Tarjetas", "Pantallas: Más y Categorías" and "Pantallas: Mi cuenta" (sample data). Screens still to define: auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses", "Pantallas: Tarjetas", "Pantallas: Más y Categorías", "Pantallas: Mi cuenta" and "Pantallas: Acceso" (sample data). Screens still to define: budgets, fuel.
 
 ### 4.1 Inicio
 
@@ -395,6 +395,40 @@ Mockups: canvas page "Pantallas: Mi cuenta". Pushed from Más (`/account`; back 
 - **10 codes**, 8 characters shown as `xxxx-xxxx`, lowercase letters and digits without look-alikes (no `0 o 1 l i`), monospace, two columns.
 - **Copiar** (all codes, one per line) and **Compartir…** (Web Share API: iOS share sheet, e.g. to save in Passwords/Notes; hidden where unsupported).
 - **"Ya los guardé"** checkbox enables **Listo**. Leaving the screen any other way asks "¿Ya guardaste tus códigos? No podrás volver a verlos."
+
+### 4.14 Acceso (invite, login, recovery, session expiry)
+
+Mockups: canvas page "Pantallas: Acceso". Full-screen flows: no tab bar or sidebar. **Phone:** content stacked on `canvas`, primary button at the bottom (thumb reach). **Desktop:** the same content in a centered `surface` card ~400 px wide on `canvas`; no separate design.
+
+**First use.** Each person's first screen is **Aceptar invitación**, opened from the link the seed/CLI script prints. Any device works, but the iPhone is recommended: passkeys sync through the password manager (iCloud Keychain), so one created on the iPhone also works on the Mac with the same Apple ID. On a device without the passkey, the browser's own passkey dialog offers signing in with the phone (QR code + Face ID); a passkey for that device can then be added in Mi cuenta (4.13).
+
+**Aceptar invitación** (`/invite/:token`)
+- App icon, title "Te invitaron a Finanzas YG", "Hogar **<household name>**. Crea tu passkey para entrar con Face ID, sin contraseña."
+- **Tu nombre** (required, placeholder "Cómo te verá la otra persona"; becomes `display_name`) and **Correo** (from the invite, read-only).
+- **"Crear passkey"** (primary, Face ID glyph) → WebAuthn registration → the new recovery codes screen (4.13) → on iPhone Safari only, the install screen below → Inicio. Caption: "Después te daremos 10 códigos de recuperación para guardar."
+- Invalid, expired or used token: the form is replaced by "Esta invitación ya no es válida. Pide una nueva." (API codes `invite_invalid`, `invite_expired`, `invite_used`, all shown with that one message).
+- Cancelling the Face ID prompt leaves the form as it was; other WebAuthn errors show a toast "No se pudo crear la passkey. Intenta de nuevo."
+
+**Agrégala a tu pantalla de inicio** (only in iOS Safari when not running standalone; shown once after registration or recovery)
+- iOS has no install prompt, so the screen explains it: caption "Así se abre como una app, a pantalla completa. Al abrirla desde el ícono, entra una vez con tu passkey." (the installed app does not share Safari's session cookie).
+- Three numbered steps with the matching iOS glyphs: "Toca **Compartir** en la barra de Safari", "Elige **Agregar a inicio**", "Toca **Agregar**".
+- "Ahora no" continues to Inicio. Not shown on desktop, other browsers, or inside the installed app.
+
+**Iniciar sesión** (`/login`)
+- App icon, "Finanzas YG" and the tagline "Las finanzas de la casa, quincena por quincena." (**to review** with feedback).
+- One primary button **"Entrar con passkey"**: no email field (discoverable credentials; the OS shows the saved passkeys). Link **"¿Perdiste tus dispositivos? Usa un código"** → `/recover`.
+- Cancelled prompt: nothing happens. Failure: toast "No se pudo entrar. Intenta de nuevo." Rate limited: "Demasiados intentos. Espera unos minutos." (`rate_limited`).
+- After login: go to `next` if present, else Inicio.
+
+**Session expiry**
+- Sessions last 60 days, sliding (DATA_MODEL §4), so this is rare. Any API `401` sends the user to `/login?next=<current path>` with a notice card above the button: "Tu sesión terminó. Entra de nuevo para seguir donde estabas."
+- **No draft saving in v1:** a form open when the session ends is lost (kept simple on purpose).
+
+**Recuperar acceso** (`/recover`; back "‹ Iniciar sesión")
+- Title "Recuperar acceso"; caption "Escribe tu correo y uno de tus códigos de recuperación. Luego crearás una passkey nueva en este dispositivo."
+- **Correo** and **Código** (monospace; case, spaces and dashes ignored). Caption: "Al crear la passkey, el código queda usado y ya no sirve."
+- **Continuar** → code check → Face ID registration of a new passkey → (install screen on iPhone Safari) → Inicio, with a toast "Te quedan <n> códigos". With 3 or fewer left, Inicio shows a card "Te quedan pocos códigos de recuperación" linking to Mi cuenta.
+- Wrong email or code: one message, "Correo o código incorrecto" (`invalid_recovery_code`); rate limited as in login. The code is only used up once the passkey is saved (DATA_MODEL §4).
 
 ## 5. Shared components and patterns
 _Pending._
