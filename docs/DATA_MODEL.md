@@ -148,7 +148,6 @@ CREATE TABLE categories (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     household_id  UUID NOT NULL REFERENCES households(id),
     name          TEXT NOT NULL,                  -- "Hogar", "Suscripciones", "Comida", "Gasolina", "Compras"
-    icon          TEXT,
     sort_order    INT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ,

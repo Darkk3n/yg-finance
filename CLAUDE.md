@@ -52,7 +52,8 @@ Follow the `ui-design-phase` skill; work topic by topic with the user and record
 - 2026-12-09: resumed without waiting for the partner's feedback; tweaks, if any, get collected at the end. §4.7 Ingresos and §4.8 Gastos fijos decided (incl. the "¿Cambió el monto?" dialog and card recurring items being monthly/one-time only).
 - §4.9 Meses sin intereses decided (list with "Por pagar" summary, form, Liquidar sheet). The partner's feedback on everything so far will come in one batch; apply those changes first when it arrives.
 - §4.10 Tarjetas decided (statement preview in the form, late-payment warning, archive instead of delete, blocked while the card still has active plans or recurring items).
-- Next: §4 screens: Más, Categorías, Mi cuenta / Hogar, auth screens, Presupuestos, Gasolina; then §5–§10.
+- §4.11 Más (counts per row) and §4.12 Categorías (rename dialog, Editar mode to reorder/delete, no icons in v1: `categories.icon` dropped from DATA_MODEL) decided.
+- Next: §4 screens: Mi cuenta / Hogar, auth screens, Presupuestos, Gasolina; then §5–§10.
 
 **After that:** step 1c (frontend: Vite + React + TS + Tailwind + PWA basics; `vite.config.ts` must proxy `/api` to `http://localhost:8000`; add `lint`/`format`/`test` scripts so the root scripts pick them up).
 

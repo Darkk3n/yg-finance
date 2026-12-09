@@ -130,7 +130,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses" and "Pantallas: Tarjetas" (sample data). Screens still to define: categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses", "Pantallas: Tarjetas" and "Pantallas: Más y Categorías" (sample data). Screens still to define: account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
 
 ### 4.1 Inicio
 
@@ -352,6 +352,30 @@ Mockups: canvas page "Pantallas: Tarjetas". Payment methods are called **tarjeta
 - Edit mode shows **"Archivar tarjeta"** (accent text button, not red: it is reversible). Archiving hides the card from the Pago / Tarjeta chips and from Gastos › Tarjetas; its past expenses, card detail and Pronóstico history stay.
 - **Archiving is blocked while the card still charges something:** active or future compras a meses or gastos fijos. The dialog lists them ("Sears todavía tiene: Refrigerador (4 de 12), Seguro (mensual). Termínalos o cámbialos de tarjeta antes de archivarla.") with only an "Entendido" button. API code `payment_method_in_use`.
 - **"Eliminar tarjeta"** (red, with confirmation) appears only for a card with no expenses, plans or recurring items ever recorded (a card added by mistake).
+
+### 4.11 Más
+
+Mockups: canvas page "Pantallas: Más y Categorías". Tab root (`/more`), large title "Más", no back button.
+- Grouped list as in §3: **Planeación** (Ingresos, Gastos fijos, Meses sin intereses, Presupuestos, Gasolina), **Configuración** (Tarjetas, Categorías), **Cuenta** (Mi cuenta, Hogar). Presupuestos and Gasolina appear once built (steps 7–8).
+- Each row: a 20 px outline icon in `accent` (trend line, repeat arrows, calendar, pie, fuel pump, card, tag, person, house), the label, a muted **count** on the right where it helps (active incomes, active recurring expenses, active plans, active cards, categories), chevron.
+- **"Cerrar sesión"**: a separate card with a centered red button; asks "¿Cerrar sesión en este dispositivo?" before signing out, then goes to `/login`.
+- Footer caption "Finanzas YG · versión <version>".
+- Counts load with the rest of the screen; on error they are just omitted (the rows still work).
+
+### 4.12 Categorías
+
+**List** (`/categories`, pushed from Más; back "‹ Más"; header right: **"Editar"** and ＋).
+- Caption: "Toca una para cambiarle el nombre."
+- One card with all categories in `sort_order` (the household's shared order, also used by every category picker). Plain text, **no icons in v1** (the `icon` column was dropped from DATA_MODEL).
+- A category covered by a set-aside fund shows a second line "La cubre el fondo <fondo>".
+- Empty (only if every category was deleted): "Aún no hay categorías" + "Agregar categoría".
+
+**Add / rename** (no separate form): ＋ or tapping a row opens a small dialog, **"Nueva categoría"** / **"Cambiar nombre"**, with one text field (pre-filled when renaming), "Cancelar" and "Guardar". Name required and unique in the household (API code `category_name_taken` → "Ya existe una categoría con ese nombre"). A new category goes to the end of the list. Renaming changes the name everywhere, past expenses included.
+
+**Editar mode** (header shows **"Listo"** instead of Editar and ＋):
+- Each row gets a red ⊖ button on the left and a drag handle on the right; dragging reorders (saved when tapping Listo); caption "Arrastra para cambiar el orden en que aparecen."
+- ⊖ asks **"¿Eliminar «<name>»?"** ("Ya no aparecerá al registrar gastos. Los gastos que ya la tienen la conservan."). Deleting is a soft delete: the category leaves the pickers and this list, and existing expenses, plans and recurring items keep showing its name.
+- **Blocked** while a set-aside fund covers it or a budget uses it: the dialog says which ("Supermercado la cubre el fondo Comida y Despensa. Cambia o termina el fondo antes de eliminarla.") with only "Entendido". API code `category_in_use`.
 
 ## 5. Shared components and patterns
 _Pending._
