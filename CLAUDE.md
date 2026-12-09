@@ -53,7 +53,8 @@ Follow the `ui-design-phase` skill; work topic by topic with the user and record
 - §4.9 Meses sin intereses decided (list with "Por pagar" summary, form, Liquidar sheet). The partner's feedback on everything so far will come in one batch; apply those changes first when it arrives.
 - §4.10 Tarjetas decided (statement preview in the form, late-payment warning, archive instead of delete, blocked while the card still has active plans or recurring items).
 - §4.11 Más (counts per row) and §4.12 Categorías (rename dialog, Editar mode to reorder/delete, no icons in v1: `categories.icon` dropped from DATA_MODEL) decided.
-- Next: §4 screens: Mi cuenta / Hogar, auth screens, Presupuestos, Gasolina; then §5–§10.
+- §4.13 Mi cuenta decided: Hogar is a read-only section inside it (invites stay CLI-only, `/household` dropped), no sessions list in v1, 10 recovery codes. DATA_MODEL got recovery-code rules: HMAC-SHA256 with `AUTH_CODE_SECRET`, `created_at`, `reauth` challenge purpose.
+- Next: §4 screens: auth screens, Presupuestos, Gasolina; then §5–§10.
 
 **After that:** step 1c (frontend: Vite + React + TS + Tailwind + PWA basics; `vite.config.ts` must proxy `/api` to `http://localhost:8000`; add `lint`/`format`/`test` scripts so the root scripts pick them up).
 

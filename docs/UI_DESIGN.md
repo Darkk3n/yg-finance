@@ -92,7 +92,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 **Más:** a grouped iOS-style list:
 - *Planeación:* Ingresos, Gastos fijos (recurring expenses), Meses sin intereses (installment plans), Presupuestos, Gasolina.
 - *Configuración:* Tarjetas (payment methods), Categorías.
-- *Cuenta:* Mi cuenta (name, passkeys, recovery codes), Hogar (household name, invite), Cerrar sesión.
+- *Cuenta:* Mi cuenta (name, passkeys, recovery codes, and the Hogar section: household name and members), Cerrar sesión.
 - Budgets and Fuel are listed only once built (steps 7–8).
 
 **Screen list and routes** (paths in English, per the language rules; titles in Spanish)
@@ -112,8 +112,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 | `/fuel` | Gasolina (step 8) |
 | `/payment-methods`, `/payment-methods/new`, `/payment-methods/:id` | Tarjetas |
 | `/categories` | Categorías |
-| `/account` | Mi cuenta (passkeys, recovery codes) |
-| `/household` | Hogar (invite the other person) |
+| `/account` | Mi cuenta (passkeys, recovery codes, Hogar section) |
 | `/login` | Iniciar sesión |
 | `/invite/:token` | Aceptar invitación (registration with passkey) |
 | `/recover` | Recuperar acceso (recovery code) |
@@ -130,7 +129,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses", "Pantallas: Tarjetas" and "Pantallas: Más y Categorías" (sample data). Screens still to define: account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses", "Pantallas: Tarjetas", "Pantallas: Más y Categorías" and "Pantallas: Mi cuenta" (sample data). Screens still to define: auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
 
 ### 4.1 Inicio
 
@@ -356,7 +355,7 @@ Mockups: canvas page "Pantallas: Tarjetas". Payment methods are called **tarjeta
 ### 4.11 Más
 
 Mockups: canvas page "Pantallas: Más y Categorías". Tab root (`/more`), large title "Más", no back button.
-- Grouped list as in §3: **Planeación** (Ingresos, Gastos fijos, Meses sin intereses, Presupuestos, Gasolina), **Configuración** (Tarjetas, Categorías), **Cuenta** (Mi cuenta, Hogar). Presupuestos and Gasolina appear once built (steps 7–8).
+- Grouped list as in §3: **Planeación** (Ingresos, Gastos fijos, Meses sin intereses, Presupuestos, Gasolina), **Configuración** (Tarjetas, Categorías), **Cuenta** (Mi cuenta; Hogar is a section inside it, 4.13). Presupuestos and Gasolina appear once built (steps 7–8).
 - Each row: a 20 px outline icon in `accent` (trend line, repeat arrows, calendar, pie, fuel pump, card, tag, person, house), the label, a muted **count** on the right where it helps (active incomes, active recurring expenses, active plans, active cards, categories), chevron.
 - **"Cerrar sesión"**: a separate card with a centered red button; asks "¿Cerrar sesión en este dispositivo?" before signing out, then goes to `/login`.
 - Footer caption "Finanzas YG · versión <version>".
@@ -376,6 +375,26 @@ Mockups: canvas page "Pantallas: Más y Categorías". Tab root (`/more`), large 
 - Each row gets a red ⊖ button on the left and a drag handle on the right; dragging reorders (saved when tapping Listo); caption "Arrastra para cambiar el orden en que aparecen."
 - ⊖ asks **"¿Eliminar «<name>»?"** ("Ya no aparecerá al registrar gastos. Los gastos que ya la tienen la conservan."). Deleting is a soft delete: the category leaves the pickers and this list, and existing expenses, plans and recurring items keep showing its name.
 - **Blocked** while a set-aside fund covers it or a budget uses it: the dialog says which ("Supermercado la cubre el fondo Comida y Despensa. Cambia o termina el fondo antes de eliminarla.") with only "Entendido". API code `category_in_use`.
+
+### 4.13 Mi cuenta (with Hogar)
+
+Mockups: canvas page "Pantallas: Mi cuenta". Pushed from Más (`/account`; back "‹ Más"). **Hogar is a section of this screen**, not its own screen: `/household` and the Más row are dropped. Invites are created only by the seed/CLI script (DATA_MODEL §4), so the app has no invite UI.
+
+1. **Profile card:** initial in an accent-tint circle, display name, email (muted), and a **"Cambiar nombre"** button that opens a one-field dialog. Each user can change only their own name. The email is not editable (it is the passkey user name).
+2. **Passkeys:** caption "Entras con Face ID o Touch ID, sin contraseña. Puedes tener una en cada dispositivo."
+   - One row per passkey: `device_label` (default from the browser/OS at registration, e.g. "iPhone"), "Agregada <date> · usada <hoy | hace n días | date>", and an **"Este dispositivo"** tag on the one used for the current session.
+   - Tapping a row opens a small dialog: rename it or **"Eliminar passkey"** (confirmation). Deleting the **last** passkey is blocked ("Necesitas al menos una passkey para entrar."; API code `last_passkey`).
+   - **"Agregar passkey en este dispositivo"** (accent row) starts a WebAuthn registration for the signed-in user; toast "Passkey agregada".
+3. **Recuperación:** one row "Códigos de recuperación" with "<n> de 10 disponibles" (in `warning` color when 3 or fewer are left). It opens a screen with the same count, an explanation and **"Generar códigos nuevos"**, which asks for confirmation ("Los códigos anteriores dejarán de funcionar.") and a Face ID / passkey check, then shows the new codes (below).
+4. **Hogar · <household name>:** read-only rows for the members: display name + email, "Tú" tag on yours. An unused invite adds a row with its email and "Invitación pendiente · vence el <date>" (or "Invitación vencida"); the person has no name yet because their user is created when they register.
+- No sessions list in v1 ("Cerrar sesión" in Más signs out this device only).
+
+**New recovery codes screen** (shown after "Generar códigos nuevos" and at the end of registration, §4.14):
+- Title "Códigos de recuperación"; caption "Si pierdes todos tus dispositivos, entras con uno de estos códigos y registras una passkey nueva. Cada código sirve una sola vez."
+- Warning box: "Solo los verás esta vez. Guárdalos en tu gestor de contraseñas o en un lugar seguro."
+- **10 codes**, 8 characters shown as `xxxx-xxxx`, lowercase letters and digits without look-alikes (no `0 o 1 l i`), monospace, two columns.
+- **Copiar** (all codes, one per line) and **Compartir…** (Web Share API: iOS share sheet, e.g. to save in Passwords/Notes; hidden where unsupported).
+- **"Ya los guardé"** checkbox enables **Listo**. Leaving the screen any other way asks "¿Ya guardaste tus códigos? No podrás volver a verlos."
 
 ## 5. Shared components and patterns
 _Pending._

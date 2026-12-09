@@ -42,7 +42,7 @@ Income arrives twice a month, so everything is planned per **pay period** ("quin
 ```sql
 CREATE TYPE payment_method_kind AS ENUM ('credit_card', 'store_card');   -- cards only; cash/debit is not a payment method (§5.0)
 CREATE TYPE recurrence_kind     AS ENUM ('every_pay_period', 'monthly', 'one_time');
-CREATE TYPE challenge_purpose   AS ENUM ('register', 'login');
+CREATE TYPE challenge_purpose   AS ENUM ('register', 'login', 'reauth');   -- reauth: fresh passkey check inside a session (e.g. before new recovery codes)
 ```
 
 Enum values are English in code and DB; the UI shows Spanish labels (e.g. `every_pay_period` → "Cada quincena", `monthly` → "Mensual", `one_time` → "Una sola vez").
@@ -108,7 +108,7 @@ CREATE TABLE invites (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     household_id  UUID NOT NULL REFERENCES households(id),
     email         TEXT NOT NULL,
-    code_hash     BYTEA NOT NULL UNIQUE,
+    code_hash     BYTEA NOT NULL UNIQUE,         -- HMAC-SHA256 with the server secret (see Auth rules)
     expires_at    TIMESTAMPTZ NOT NULL,
     used_at       TIMESTAMPTZ,
     used_by_user_id UUID REFERENCES users(id)
@@ -117,7 +117,8 @@ CREATE TABLE invites (
 CREATE TABLE recovery_codes (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    code_hash  BYTEA NOT NULL,
+    code_hash  BYTEA NOT NULL,                  -- HMAC-SHA256 with the server secret (see Auth rules)
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     used_at    TIMESTAMPTZ
 );
 ```
@@ -126,6 +127,9 @@ CREATE TABLE recovery_codes (
 - The first household, its invites and both users are created by a seed/CLI script, not an endpoint.
 - Every protected route depends on a FastAPI `current_user` dependency (valid, non-revoked, non-expired session) → otherwise `401`.
 - Rate-limit the login, register and recovery endpoints.
+- **Recovery codes:** 10 per user, generated with `secrets` (never `random`): 8 characters from lowercase letters and digits without look-alikes (`0 o 1 l i`), shown as `xxxx-xxxx`. Shown once; only `code_hash` is stored. Generating a new set deletes the old rows and requires a fresh passkey check (`reauth` challenge, valid 5 minutes).
+- **Code hashing:** `recovery_codes.code_hash` and `invites.code_hash` are HMAC-SHA256 of the normalized code (lowercase, dashes and spaces removed) keyed with `AUTH_CODE_SECRET` (env var; Vercel + local `.env`, never in the DB). A leaked database alone can't be brute-forced offline. Compare with `hmac.compare_digest`.
+- **Using a recovery code** consumes it only when the new passkey is registered: the code is checked, a `register` challenge is issued for that user, and on successful registration one transaction marks the code used, stores the passkey and creates the session. Wrong email or code returns one generic error (`invalid_recovery_code`).
 
 ## 5. Domain tables
 
