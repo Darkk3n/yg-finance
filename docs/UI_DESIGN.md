@@ -133,7 +133,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses", "Pantallas: Tarjetas", "Pantallas: Más y Categorías", "Pantallas: Mi cuenta" and "Pantallas: Acceso" (sample data). Screens still to define: budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos", "Pantallas: Meses sin intereses", "Pantallas: Tarjetas", "Pantallas: Más y Categorías", "Pantallas: Mi cuenta", "Pantallas: Acceso" and "Pantallas: Presupuestos y Gasolina" (sample data). All §4 screens are defined.
 
 ### 4.1 Inicio
 
@@ -433,6 +433,48 @@ Mockups: canvas page "Pantallas: Acceso". Full-screen flows: no tab bar or sideb
 - **Correo** and **Código** (monospace; case, spaces and dashes ignored). Caption: "Al crear la passkey, el código queda usado y ya no sirve."
 - **Continuar** → code check → Face ID registration of a new passkey → (install screen on iPhone Safari) → Inicio, with a toast "Te quedan <n> códigos". With 3 or fewer left, Inicio shows a card "Te quedan pocos códigos de recuperación" linking to Mi cuenta.
 - Wrong email or code: one message, "Correo o código incorrecto" (`invalid_recovery_code`); rate limited as in login. The code is only used up once the passkey is saved (DATA_MODEL §4).
+
+### 4.15 Presupuestos (build step 7)
+
+Mockups: canvas page "Pantallas: Presupuestos y Gasolina".
+
+**List** (`/budgets`, pushed from Más; back "‹ Más", ＋ opens Nuevo presupuesto).
+- Caption: "Lo gastado en el mes, con tarjeta o efectivo. Fijos y meses sin intereses no cuentan." (DATA_MODEL §5.1).
+- Month switcher card "‹ Diciembre 2026 ›" (calendar months, not quincenas), defaults to the current month.
+- **Only the viewer's budgets:** two groups, **"Tuyos"** (`responsible_user_id` = viewer) and **"Ambos"** (shared, `NULL`). The other person's own budgets are not shown to the viewer.
+- Rows, ordered by % used (highest first): category; a 6 px bar; "$<spent> de $<budget> · <n>%"; on the right "Quedan $<x>" (muted), or **"Te pasaste −$<x>"**. Bar and right text in `accent` below 90%, `warning` from 90% (these are the Inicio warnings, 4.1), `negative` past 100%.
+- Tapping a row opens the budget's month detail: the same bar on top, then that month's expenses counted toward it (by day, as in 4.3), and an **"Editar presupuesto"** button.
+- Empty: "Aún no tienes presupuestos" + "Agregar presupuesto". A month before a budget started shows only the budgets active then.
+
+**Form** (sheet; `/budgets/new`, `/budgets/:id`), title "Nuevo presupuesto" / "Editar presupuesto":
+1. **Monto al mes** (large input).
+2. **Categoría** (required, picker).
+3. **Para quién:** segmented **Yo · Ambos**, default Yo (no option for the other person). Caption: "Cuenta lo que se gaste en <categoría> marcado como “<Yo: tuyo | Ambos>”, con tarjeta o efectivo. Fijos y meses sin intereses no cuentan."
+4. **Desde** (month, default current) / **Hasta** (optional, "Sin fin").
+5. **"Así va <mes>":** live preview of the current month with the entered amount ("$3,712.80 de $4,000.00 · 93%" with the bar); caption "Desde el 90% aparece un aviso en Inicio."
+6. Guardar. Edit mode: "Guardar cambios", the **"¿Cambió el monto?"** dialog and Historial of 4.7, and "Eliminar presupuesto" (confirmation).
+- One active budget per category and person: a duplicate gets "Ya tienes un presupuesto de <categoría> para <ti | ambos>" (API code `budget_exists`).
+
+### 4.16 Gasolina (build step 8)
+
+Mockups: canvas page "Pantallas: Presupuestos y Gasolina". **One vehicle in v1:** no vehicle list or switcher (the `vehicles` table stays, for later).
+
+**First use:** the screen shows "Agrega tu vehículo" with a name field (e.g. "Taos") and Guardar. Afterwards the vehicle name is shown on the summary card; tapping it opens a "Cambiar nombre" dialog.
+
+**Screen** (`/fuel`, pushed from Más; back "‹ Más", ＋ opens Nueva carga). Segmented control **Cargas · Resumen**.
+- **Cargas:**
+  - Summary card for the current month: "<vehicle> · <mes>", **km/L** in large type with the previous month's value beside it ("noviembre: 12.1"), then Gastado / Recorrido / Por km.
+  - Fill-ups grouped by month, newest first. Row: "<day> · <station>" (+ **"Parcial"** tag when not a full tank); second line "<liters> L · $<price>/L · <odometer> km"; third line "<km since previous> km · <km/L>" (km/L only between full tanks, DATA_MODEL §5.2); amount on the right. Tapping opens the edit sheet.
+- **Resumen:** a table by month (Gastado, Litros, Km, km/L, $/km; last 12 months, scrolls horizontally on the phone) and a **"Por gasolinera"** list (visits, average $/L, average km/L), ordered by visits.
+- Empty: "Aún no hay cargas. Toca ＋ para registrar la primera."
+
+**Nueva carga** (sheet; `/fuel/new`, `/fuel/:id`), title "Nueva carga · <vehicle>":
+1. Grouped fields: **Total pagado**, **Litros** (3 decimals), **Odómetro (km)** (integer), **Fecha** (default today), **Tanque lleno** switch (default on). Caption: "Última carga: <km> km el <date>." Odometer must be higher than the previous one ("El odómetro debe ser mayor a <km> km", `odometer_not_increasing`).
+2. **Live results card** (accent tint): Por litro, Recorrido (km since the previous fill-up) and Rendimiento (km/L; "—" when this or the previous tank is partial).
+3. **Gasolinera** (optional): chips with recent stations (up to ~5) + "Otra…" (text field).
+4. **"Registrar también como gasto"** switch, **default on**. Caption: "Se guarda en Transporte, con el pago y la persona que elijas." When on: **Pago** chips (as in Nuevo gasto) and **Para quién** (Yo · Ambos · other person, default Yo). Saving creates the fuel log and the expense (category Transporte, description "Gasolina · <station>", amount = total, date = fill-up date) in one transaction (DATA_MODEL §5.2).
+5. **"Más datos (autonomía, notas)"** expands: Autonomía antes / después (km) and Notas.
+6. Guardar → toast "Carga guardada". Edit mode: "Guardar cambios" (changes to amount or date update the linked expense too) and "Eliminar carga", whose confirmation asks whether to also delete the linked expense ("Eliminar también el gasto de $918.71").
 
 ## 5. Shared components and patterns
 _Pending._
