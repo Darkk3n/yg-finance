@@ -48,6 +48,9 @@ v1 is **online-only**. Show a loading state while saving and a toast when the AP
 
 **Next step: 1d — UI design phase**
 Follow the `ui-design-phase` skill; work topic by topic with the user and record decisions in `docs/UI_DESIGN.md`. It must be finished and approved by the user before 1c starts.
+- Progress (2026-12-08): §1 visual direction, §2 platforms/layout (icon variant B), §3 navigation and §4.1–4.6 (Inicio, Nuevo gasto, Gastos, card detail, Editar gasto, Pronóstico) are decided and committed. Mockups live in the "Finanzas YG — Visual direction" canvas artifact, one page per topic. Data-model changes made along the way: card cut-off rule (§6.1), 6-month minimum forecast range (§6.5), early installment payoff (§6.2).
+- 2026-12-09: resumed without waiting for the partner's feedback; tweaks, if any, get collected at the end. §4.7 Ingresos and §4.8 Gastos fijos decided (incl. the "¿Cambió el monto?" dialog and card recurring items being monthly/one-time only).
+- Next: §4 list + form screens: Meses sin intereses (incl. the "Liquidar" flow), Tarjetas (required cut-off and due day, late-payment warning); then Más, Categorías, Mi cuenta / Hogar, auth screens, Presupuestos, Gasolina; then §5–§10.
 
 **After that:** step 1c (frontend: Vite + React + TS + Tailwind + PWA basics; `vite.config.ts` must proxy `/api` to `http://localhost:8000`; add `lint`/`format`/`test` scripts so the root scripts pick them up).
 

@@ -130,7 +130,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos" and "Pantallas: Pronóstico" (sample data). Screens still to define: incomes, recurring expenses, installment plans, payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico" and "Pantallas: Ingresos y Gastos fijos" (sample data). Screens still to define: installment plans, payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
 
 ### 4.1 Inicio
 
@@ -240,6 +240,57 @@ The forecast grid of DATA_MODEL §6.5. Amounts are **the viewed person's share**
 - The phone is mainly for entering expenses; the full review happens on desktop.
 
 States: loading shows a skeleton grid (header + grey bars); error shows "No se pudo cargar el pronóstico" + "Reintentar"; no data at all (no incomes, cards or recurring expenses) shows the same "Configura tu quincena" checklist as Inicio.
+
+### 4.7 Ingresos
+
+Mockups: canvas page "Pantallas: Ingresos y Gastos fijos".
+
+**List** (`/incomes`, pushed from Más; back button "‹ Más", **＋** at the top right opens Nuevo ingreso).
+- Caption: "Cada ingreso cuenta en el Pronóstico de quien lo recibe."
+- Grouped by who receives it (`user_id`): "Tuyos" first, then the other person's display name.
+- Rows: name; "<frecuencia> · desde <mes>" (plus " · hasta <mes>" when it has an end, or the single date for "Una vez": "Una sola vez · 15 dic 2026"); amount right-aligned with "por quincena" / "por mes" under it (nothing for "Una vez").
+- Only items active now or in the future are listed. Ended ones go in a collapsed **"Terminados (n)"** row at the bottom. Rows superseded by an amount change are not listed: they show in the item's Historial.
+- A person with no incomes: their group shows "Sin ingresos registrados" with the caption "Su Pronóstico muestra solo sus gastos."
+- Empty (no incomes at all): "Aún no hay ingresos" with an "Agregar ingreso" button.
+
+**Form** (sheet, same container as Nuevo gasto; `/incomes/new`, `/incomes/:id`):
+1. **Monto** (large input, decimal keypad), per occurrence.
+2. **Nombre** (required).
+3. **Lo recibe:** segmented **Yo · <other person>**, default Yo. No "Ambos" (an income always belongs to one person).
+4. **Frecuencia:** segmented **Cada quincena · Mensual · Una vez** (enum labels: `every_pay_period`, `monthly`, `one_time`).
+5. **Se recibe el:** segmented **15 · Fin de mes** (`pay_half`); shown only for Mensual and Una vez.
+6. **Desde** (month) and **Hasta** (month, optional: empty shows "Sin fin" and the income repeats indefinitely). For Una vez there is a single **Mes** row instead.
+7. **Notas** (collapsed behind "Agregar").
+8. Guardar / Guardar cambios; in edit mode a red **"Eliminar ingreso"** (confirmation dialog). To stop an income, set Hasta; deleting is for entries made by mistake and the dialog says it also disappears from past quincenas.
+
+**Changing an amount** (shared with Gastos fijos, DATA_MODEL §5 validation rules): when the amount of an existing item changes, Guardar opens a dialog **"¿Cambió el monto?"** ("De $18,500.00 a $19,500.00. El monto anterior queda en el historial y el Pronóstico usa el nuevo desde el mes que elijas."):
+- **"A partir de <mes>"** row (defaults to next month) + primary button **"Cambiar desde <mes>"**: sets `end_month` on the old row to the month before and creates a new row with `replaces_id`.
+- **"Corregir: era un error de captura":** updates the amount in place.
+- **Cancelar:** back to the form, nothing saved.
+- Changing other fields (name, notes, Hasta) saves directly without the dialog.
+- The edit form shows a **Historial** section (only when there are earlier rows): one line per previous amount with its month range.
+
+**Usage note: food vouchers** ("vales de despensa"): entered as a Mensual income; the groceries bought with them and with cash are logged as Efectivo / débito in Supermercado and covered by the "Comida y Despensa" set-aside fund (4.8), sized for the total grocery spend. No separate payment method for vouchers.
+
+### 4.8 Gastos fijos
+
+**List** (`/recurring`, pushed from Más; same header as 4.7, ＋ opens Nuevo gasto fijo).
+- Caption: "Se suman solos en el Pronóstico, quincena tras quincena."
+- Grouped like the Pronóstico: **Efectivo / débito** first, then one group per card ordered by `pay_half` then name, headed "<card> · se paga el 15" / "a fin de mes".
+- Rows: name with tags ("Ambos" accent tint, the other person's name neutral, **"Fondo"** neutral for set-aside funds); second line "<frecuencia>" plus " · el 15 / fin de mes" for Efectivo / débito monthly items, " · cubre <categoría>" for funds, " · hasta <mes>" when it ends; amount right-aligned.
+- "Terminados (n)" and Historial work as in 4.7. Empty: "Aún no hay gastos fijos" + "Agregar gasto fijo".
+
+**Form** (sheet; `/recurring/new`, `/recurring/:id`):
+1. **Monto**, **Nombre**, **Categoría** (optional).
+2. **Pago:** chips "Efectivo / débito" + active cards (same as Nuevo gasto). Default Efectivo / débito.
+3. **Para quién:** **Yo · Ambos · <other person>**, default Yo.
+4. **Frecuencia:**
+   - **With a card: Mensual · Una vez only** ("Cada quincena" is hidden: a card is paid once a month). No quincena control; a caption says "Se cobra con <card>: el 15" (the card's `pay_half`, stored in `pay_half` at creation). Switching from Efectivo / débito with "Cada quincena" selected to a card changes it to Mensual.
+   - **With Efectivo / débito:** Cada quincena · Mensual · Una vez; **"Se paga el" 15 · Fin de mes** shown for Mensual and Una vez.
+5. **Desde / Hasta** (Hasta optional, "Sin fin"); Una vez uses a single Mes row.
+6. **"Es un fondo apartado"** switch, **only with Efectivo / débito**. On: a required **"Cubre"** category picker (`covers_category_id`) and the caption "Tus gastos de <categoría> en efectivo / débito salen de este fondo: se registran, pero no se suman otra vez al Pronóstico." Switching the payment to a card turns it off.
+7. **Notas**; Guardar; in edit mode "Eliminar gasto fijo" (confirmation) and the "¿Cambió el monto?" dialog of 4.7.
+
 ## 5. Shared components and patterns
 _Pending._
 
