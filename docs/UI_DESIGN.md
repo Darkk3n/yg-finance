@@ -130,7 +130,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 ## 4. Screens
 
-Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico" and "Pantallas: Ingresos y Gastos fijos" (sample data). Screens still to define: installment plans, payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
+Mockups: canvas pages "Pantallas: Inicio y Nuevo gasto", "Pantallas: Gastos", "Pantallas: Pronóstico", "Pantallas: Ingresos y Gastos fijos" and "Pantallas: Meses sin intereses" (sample data). Screens still to define: payment methods, categories, Más, account/household, auth (invite + passkey registration, login, recovery codes, session expiry), budgets, fuel.
 
 ### 4.1 Inicio
 
@@ -223,7 +223,7 @@ The forecast grid of DATA_MODEL §6.5. Amounts are **the viewed person's share**
 - **Rows, in order:** Ingreso (`income` color) → **Efectivo / débito** section (recurring expenses without a card, then "Contado") → **one section per card**, ordered by `pay_half` then name (recurring expenses, installment plans, then "Contado") → **Total gastos** → **Saldo** (bold; negative in `negative` color with `−`).
 - **Section header rows** (`surface-2` background, semibold) show the section subtotal per quincena and a chevron; clicking/tapping collapses the section to that one row. Desktop starts with all sections expanded; "Contraer todo / Expandir todo" toggles them all.
 - Sections with no rows in the range are not shown (e.g. a card with nothing charged).
-- **Installment cells:** amount with `n/total` below in `caption` size, muted. After the last installment the cells are empty. In the month a plan was paid off early, the cell shows the payoff amount with "liquidado" below instead of `n/total`; later cells are empty (DATA_MODEL §6.2). The "Liquidar" flow itself is defined with the Meses sin intereses screen.
+- **Installment cells:** amount with `n/total` below in `caption` size, muted. After the last installment the cells are empty. In the month a plan was paid off early, the cell shows the payoff amount with "liquidado" below instead of `n/total`; later cells are empty (DATA_MODEL §6.2). The "Liquidar" flow is in 4.9.
 - **Shared rows:** "Ambos" badge next to the name.
 - **"Contado"** (the sheet's word, kept on purpose): sum of the logged `expenses` of that group per quincena, excluding covered cash/debit expenses. Collapsed by default; expanding it adds one muted, indented row per expense ("Cinépolis · 3 dic") with its amount in its quincena column.
 - **Cells:** see §6 (no `$`, empty instead of 0, tabular figures, right-aligned).
@@ -290,6 +290,43 @@ Mockups: canvas page "Pantallas: Ingresos y Gastos fijos".
 5. **Desde / Hasta** (Hasta optional, "Sin fin"); Una vez uses a single Mes row.
 6. **"Es un fondo apartado"** switch, **only with Efectivo / débito**. On: a required **"Cubre"** category picker (`covers_category_id`) and the caption "Tus gastos de <categoría> en efectivo / débito salen de este fondo: se registran, pero no se suman otra vez al Pronóstico." Switching the payment to a card turns it off.
 7. **Notas**; Guardar; in edit mode "Eliminar gasto fijo" (confirmation) and the "¿Cambió el monto?" dialog of 4.7.
+
+### 4.9 Meses sin intereses
+
+Mockups: canvas page "Pantallas: Meses sin intereses". One plan is called a **"compra a meses"** in the UI.
+
+**List** (`/installments`, pushed from Más; back "‹ Más", ＋ opens Nueva compra a meses).
+- Caption: "Cada mensualidad se suma sola en el Pronóstico hasta terminar."
+- **Summary card** at the top: **"Por pagar"** in large type (Σ `remaining_amount` of active plans, DATA_MODEL §6.4); below a separator, **"Al mes"** (Σ installment amounts of plans charging this month) and **"Planes activos"** (count). Gives the payoff-planning figure (the sheet's "Para liquidar" column) at a glance.
+- Grouped by card, ordered by `pay_half` then name, header "<card> · se paga el 15 / a fin de mes" with "<total> al mes" on the right.
+- Rows: name + tags (Ambos / other person, as in 4.8); second line "<n> de <total> · hasta <last month>" (a plan that hasn't started yet: "Empieza <mes> · 0 de <total>"); right side the installment amount with "restan <remaining_amount>" under it; a 4 px progress bar (`accent` on a neutral track) across the bottom of the row.
+- **Amounts are full amounts** (as charged on the card), like Gastos; the 50% share only applies in Inicio and Pronóstico.
+- Plans whose last charge (or payoff month) has been paid move to a collapsed **"Terminados y liquidados (n)"** row; rows there read "Terminado · <last month>" or "Liquidado · <month> · <amount>".
+- Empty: "Aún no hay compras a meses" + "Agregar compra a meses". Loading / error as in 4.3.
+
+**Form** (sheet; `/installments/new`, `/installments/:id`), title "Nueva compra a meses" / "Editar compra a meses":
+1. **Monto total de la compra** (large input, decimal keypad).
+2. **Nombre** (required), **Categoría** (optional).
+3. **Tarjeta:** chips with active cards only (no Efectivo / débito: a plan always needs a card). Required; no default when there is more than one card.
+4. **Para quién:** Yo · Ambos · <other person>, default Yo.
+5. **Meses:** segmented **3 · 6 · 9 · 12 · 18 · 24 · Otro** ("Otro" shows a number input).
+6. **Mensualidad:** pre-filled with total ÷ months rounded to cents and recalculated when either changes, until the user edits it by hand (banks round differently; DATA_MODEL allows the mismatch).
+7. **Primer cargo** (month): defaults to the card's next payment month (DATA_MODEL §6.1 with today's date); may be in the past, for plans already running.
+8. Live caption: "Se cobra <el 15 / a fin de mes> con <card>. Último cargo: <mes>." plus, when the first charge is in the past, "Ya van <n> de <total> pagadas." So a plan copied from the sheet can be checked against it.
+9. **Notas**; Guardar.
+
+Edit mode adds, above the form:
+- A **progress card:** "Pagadas <n> de <total>" with "hasta <mes>" and a 6 px bar; "Restan <k> mensualidades" with `remaining_amount`; caption "Siguiente cargo: <amount> el <payday>, con <card>."
+- A **"Liquidar…"** button (accent tint, full width).
+- Below the form: "Registrado por <ti | name> · <date, time>", "Guardar cambios" and a red **"Eliminar compra a meses"** (confirmation dialog saying it also disappears from past quincenas; for plans entered by mistake: a finished or paid-off plan is kept, not deleted).
+- Changing amounts, months or first charge updates the plan in place (a plan is a fixed contract; no "¿Cambió el monto?" dialog).
+
+**Liquidar** (second sheet over the edit sheet), title "Liquidar <name>":
+- **Monto para liquidar** (large input): pre-filled with `remaining_amount` (counting the payoff month's installment as not yet paid, DATA_MODEL §6.4); caption "Calculado: <k> mensualidades de <amount>. Si <card> te da otro monto, escríbelo." There is no separate field to store a bank quote ahead of time: the amount is entered here when paying.
+- **Se paga en** (month): defaults to the next charge month; limited to the plan's range.
+- **"Así queda en el Pronóstico":** row "<payday>" with the payoff amount and "en lugar de la mensualidad de <amount>"; row "<next month> – <last month>" with "Ya no se cobra" and "<n> mensualidades menos".
+- **Liquidar** (primary) saves `paid_off_month` + `payoff_amount_override`; the sheets close back to the list and a toast says "Compra liquidada".
+- A paid-off plan's edit sheet replaces the progress card with "Liquidado en <mes> · <amount>" and a **"Deshacer liquidación"** text button (clears `paid_off_month`, after a confirmation).
 
 ## 5. Shared components and patterns
 _Pending._
