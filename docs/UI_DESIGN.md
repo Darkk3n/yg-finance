@@ -49,11 +49,15 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 
 **Usage:** mostly phone (both users, iPhone PWA). Desktop is used mainly to review the forecast grid on a bigger screen, so desktop design effort goes there; other screens only need to work well on desktop, not be redesigned for it.
 
-**Breakpoints** (Tailwind defaults)
-- **Base (< 768 px): the primary design**, drawn at 390 px wide (iPhone).
-- **`md` (768–1023 px):** the phone layout with wider margins; no separate design.
-- **`lg` (≥ 1024 px):** the bottom tab bar becomes a left sidebar (~220 px) with the same destinations. Content sits in a centered column (max ~720 px). **Exception: the forecast grid uses the full width** (more periods visible at once, sticky first column kept).
-- Forms that are bottom sheets on the phone open as a centered modal on `lg` (same component, different container).
+**Breakpoints** (by width, not device; Tailwind v4 custom breakpoint `--breakpoint-tablet: 600px` plus the default `lg`)
+- **Base (< 600 px): the primary design**, drawn at 390 px wide (iPhone). Also iPad Split View / Slide Over.
+- **`tablet` (600–1023 px), e.g. iPad mini portrait (744 px):** the phone layout with the bottom tab bar, but content in a centered column (max 640 px); forms open as a **centered modal ~540 px wide** (iPadOS form-sheet style) instead of a bottom sheet; Pronóstico opens in **grid view** (about 4 quincenas visible). Mockup: canvas page "Pantallas: Pronóstico", "Pronóstico — iPad mini vertical".
+- **`lg` (≥ 1024 px), desktop and iPad mini landscape (1133 px):** the bottom tab bar becomes a left sidebar (~220 px) with the same destinations. Content sits in a centered column (max ~720 px). **Exception: the forecast grid uses the full width** (more periods visible at once, sticky first column kept). Forms open as a centered modal (same component as the sheet, different container).
+
+**Devices:** iPhone (main, expense entry), computer (forecast review), **iPad mini 8.3"** (a third device, both orientations). Every layout must therefore work with **touch and with a mouse**:
+- Nothing depends on hover alone: hover highlights are an extra for mice; on touch, tapping a grid cell highlights its row and column.
+- Tap targets ≥ 44 px at every width; swipe-to-delete also works on `lg` touch screens, and every swipe action also exists in the edit sheet.
+- Modals scroll so the focused field stays visible above the on-screen keyboard (iPad).
 
 **iPhone PWA (standalone)**
 - Manifest `display: standalone`; viewport `width=device-width, initial-scale=1, viewport-fit=cover`.
@@ -71,7 +75,7 @@ Icons: outline style, 1.8 px stroke, round caps, `currentColor`; 24 px in the ta
 ## 3. Information architecture and navigation
 
 **Navigation pattern**
-- **Phone:** bottom tab bar with five items: **Inicio · Gastos · ＋ · Pronóstico · Más**. The center **＋** is a prominent button (accent-filled circle) that opens the "Nuevo gasto" sheet from any screen; it is an action, not a destination.
+- **Phone and `tablet` width:** bottom tab bar with five items: **Inicio · Gastos · ＋ · Pronóstico · Más**. The center **＋** is a prominent button (accent-filled circle) that opens the "Nuevo gasto" sheet from any screen; it is an action, not a destination.
 - **Desktop (`lg`):** the same items in a left sidebar; **＋** becomes a "Nuevo gasto" accent button at the top of the sidebar.
 - Tab bar is hidden on full-screen flows (auth, onboarding) and while a sheet is open.
 
@@ -150,7 +154,7 @@ States:
 
 ### 4.2 Nuevo gasto
 
-Opens as a **bottom sheet at almost full height** from the ＋ tab (centered modal on desktop). Title "Nuevo gasto", "Cancelar" at the top left; dismissing with typed data asks "¿Descartar este gasto?" first.
+Opens as a **bottom sheet at almost full height** from the ＋ tab (centered modal from the `tablet` width up, §2). Title "Nuevo gasto", "Cancelar" at the top left; dismissing with typed data asks "¿Descartar este gasto?" first.
 
 Flow and fields, in order:
 1. **Monto:** large centered input, focused on open with the decimal keypad (`inputmode="decimal"`). Required, > 0, two decimals max; formatted as MXN on blur.
@@ -233,7 +237,7 @@ The forecast grid of DATA_MODEL §6.5. Amounts are **the viewed person's share**
 
 **Desktop:** full content width (exception to the 720 px column, §2). Toolbar: title + caption on the left; person switch, range, "Contraer todo" and "Hoy" on the right.
 
-**Phone:** two views of the same data, with a toggle in the header ("Ver cuadrícula" / "Ver quincena"); the choice is remembered on the device.
+**Phone and `tablet` width:** two views of the same data, with a toggle in the header ("Ver cuadrícula" / "Ver quincena"); the choice is remembered on the device. The phone starts in the quincena view; the `tablet` width (iPad mini portrait) starts in the grid, with the desktop toolbar wrapping onto a second row and sections expanded.
 - **Default: one quincena at a time.** Period switcher "‹ Quincena del 31 dic ›" (starts at the current quincena); a summary card with **Saldo** in large type (red if negative) and Ingreso / Gastos below; then one grouped list per section (only sections with charges in that quincena), the section subtotal in its header, rows with name, `n/total` and "Ambos" where they apply, amount on the right. "Contado" rows expand to their expenses.
 - **Grid:** the grid above in a horizontally scrolling card (about 3 quincenas visible); sections start collapsed on phone.
 - The phone is mainly for entering expenses; the full review happens on desktop.
@@ -398,7 +402,7 @@ Mockups: canvas page "Pantallas: Mi cuenta". Pushed from Más (`/account`; back 
 
 ### 4.14 Acceso (invite, login, recovery, session expiry)
 
-Mockups: canvas page "Pantallas: Acceso". Full-screen flows: no tab bar or sidebar. **Phone:** content stacked on `canvas`, primary button at the bottom (thumb reach). **Desktop:** the same content in a centered `surface` card ~400 px wide on `canvas`; no separate design.
+Mockups: canvas page "Pantallas: Acceso". Full-screen flows: no tab bar or sidebar. **Phone:** content stacked on `canvas`, primary button at the bottom (thumb reach). **`tablet` and desktop:** the same content in a centered `surface` card ~400 px wide on `canvas`; no separate design.
 
 **First use.** Each person's first screen is **Aceptar invitación**, opened from the link the seed/CLI script prints. Any device works, but the iPhone is recommended: passkeys sync through the password manager (iCloud Keychain), so one created on the iPhone also works on the Mac with the same Apple ID. On a device without the passkey, the browser's own passkey dialog offers signing in with the phone (QR code + Face ID); a passkey for that device can then be added in Mi cuenta (4.13).
 
@@ -409,10 +413,10 @@ Mockups: canvas page "Pantallas: Acceso". Full-screen flows: no tab bar or sideb
 - Invalid, expired or used token: the form is replaced by "Esta invitación ya no es válida. Pide una nueva." (API codes `invite_invalid`, `invite_expired`, `invite_used`, all shown with that one message).
 - Cancelling the Face ID prompt leaves the form as it was; other WebAuthn errors show a toast "No se pudo crear la passkey. Intenta de nuevo."
 
-**Agrégala a tu pantalla de inicio** (only in iOS Safari when not running standalone; shown once after registration or recovery)
+**Agrégala a tu pantalla de inicio** (only in iOS/iPadOS Safari when not running standalone; shown once after registration or recovery. iPadOS Safari reports a Mac user agent, so detect it as "Macintosh" with `navigator.maxTouchPoints > 1`)
 - iOS has no install prompt, so the screen explains it: caption "Así se abre como una app, a pantalla completa. Al abrirla desde el ícono, entra una vez con tu passkey." (the installed app does not share Safari's session cookie).
 - Three numbered steps with the matching iOS glyphs: "Toca **Compartir** en la barra de Safari", "Elige **Agregar a inicio**", "Toca **Agregar**".
-- "Ahora no" continues to Inicio. Not shown on desktop, other browsers, or inside the installed app.
+- "Ahora no" continues to Inicio. Not shown on desktop computers, other browsers, or inside the installed app.
 
 **Iniciar sesión** (`/login`)
 - App icon, "Finanzas YG" and the tagline "Las finanzas de la casa, quincena por quincena." (**to review** with feedback).

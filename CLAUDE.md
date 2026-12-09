@@ -55,6 +55,7 @@ Follow the `ui-design-phase` skill; work topic by topic with the user and record
 - §4.11 Más (counts per row) and §4.12 Categorías (rename dialog, Editar mode to reorder/delete, no icons in v1: `categories.icon` dropped from DATA_MODEL) decided.
 - §4.13 Mi cuenta decided: Hogar is a read-only section inside it (invites stay CLI-only, `/household` dropped), no sessions list in v1, 10 recovery codes. DATA_MODEL got recovery-code rules: HMAC-SHA256 with `AUTH_CODE_SECRET`, `created_at`, `reauth` challenge purpose.
 - §4.14 Acceso decided (invite with name + passkey, login with one passkey button, recovery, 401 → login with notice, iPhone-only install screen; desktop = centered card). No draft saving on session expiry.
+- iPad mini 8.3" added as a third device (both orientations): §2 now has a `tablet` breakpoint (600–1023 px: tab bar, 640 px column, forms as centered modals, Pronóstico opens as grid); landscape uses the `lg` layout; everything must work with touch and mouse.
 - Next: §4 screens: Presupuestos, Gasolina; then §5–§10.
 
 **After that:** step 1c (frontend: Vite + React + TS + Tailwind + PWA basics; `vite.config.ts` must proxy `/api` to `http://localhost:8000`; add `lint`/`format`/`test` scripts so the root scripts pick them up).
