@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/app/config.py -> parents[2] is the repo root, where .env lives.
@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     )
 
     database_url: str
+    # Key for HMAC-hashing invite and recovery codes (DATA_MODEL §4). At least 32 random bytes,
+    # e.g. `python -c "import secrets; print(secrets.token_hex(32))"`.
+    auth_code_secret: str = Field(min_length=32)
+    # Public URL of the frontend: invite links point here (and WebAuthn checks it in step 2d).
+    app_url: str = "http://localhost:5173"
 
     @field_validator("database_url")
     @classmethod

@@ -123,7 +123,7 @@ CREATE TABLE recovery_codes (
 ```
 
 **Auth rules**
-- The first household, its invites and both users are created by a seed/CLI script, not an endpoint.
+- The household and its invites are created by the admin CLI (`pnpm cli create-household`, `pnpm cli create-invite EMAIL`), never by an endpoint. Users are created when they accept an invite (register a passkey). Invites expire after 7 days by default (`--days`); the invite token is 32 random lowercase hex characters, shown once by the CLI as the link `<APP_URL>/invite/<token>`, and only its HMAC is stored.
 - Every protected route depends on a FastAPI `current_user` dependency (valid, non-revoked, non-expired session) → otherwise `401`.
 - Rate-limit the login, register and recovery endpoints.
 - **Recovery codes:** 10 per user, generated with `secrets` (never `random`): 8 characters from lowercase letters and digits without look-alikes (`0 o 1 l i`), shown as `xxxx-xxxx`. Shown once; only `code_hash` is stored. Generating a new set deletes the old rows and requires a fresh passkey check (`reauth` challenge, valid 5 minutes).

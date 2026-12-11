@@ -17,6 +17,7 @@
     "db:psql": "podman exec -it yg-finance-db psql -U yg -d yg_finance",
     "db:migrate": "uv run --directory backend alembic upgrade head",
     "db:revision": "uv run --directory backend alembic revision --autogenerate -m",
+    "cli": "uv run --directory backend python -m app.cli",
     "lint": "uv run --directory backend ruff check . && pnpm --filter ./frontend run --if-present lint",
     "format": "uv run --directory backend ruff format . && pnpm --filter ./frontend run --if-present format",
     "test": "uv run --directory backend pytest && pnpm --filter ./frontend run --if-present test",
