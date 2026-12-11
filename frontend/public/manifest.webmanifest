@@ -1,0 +1,11 @@
+{
+  "name": "Finanzas YG",
+  "short_name": "Finanzas YG",
+  "lang": "es-MX",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F2F2F7",
+  "theme_color": "#F2F2F7",
+  "icons": []
+}
