@@ -60,8 +60,9 @@ Follow the `ui-design-phase` skill; work topic by topic with the user and record
 - 2026-12-09 (end of session): paused. The user is reviewing everything and collecting the partner's feedback; on return, handle their questions/feedback first (apply changes to the doc and canvas), then continue.
 - 2026-12-10: the user and their partner accepted §1–§4 with no changes. The design can still change after real use: update `docs/UI_DESIGN.md` and the canvas when it does.
 - §5 Shared components decided and committed (sheet/modal/dialog rules, buttons, grouped-row fields, native date + custom month and day pickers, validation and API-code mapping, top-center toasts, lists, loading/empty/error). Mockup: canvas page "Componentes" (light and dark).
-- §6 Data display conventions drafted (pending review): money and negatives, empty vs zero, 50% shares rounded per row (also in DATA_MODEL §6.3), fixed month-name table, quincena wording, text length limits (also in DATA_MODEL validation rules).
-- Next: §7–§10.
+- §6 Data display conventions decided and committed: money and negatives, empty vs zero, 50% shares rounded per row (also in DATA_MODEL §6.3), fixed month-name table, quincena wording, text length limits (also in DATA_MODEL validation rules).
+- §7 Interaction and feel decided and committed: motion table + reduced motion, swipe-to-delete details, sheet drag to dismiss, no haptics, large-title collapse, keyboard focus, no optimistic updates, "Sin conexión" bar, no service worker in v1.
+- Next: §8–§10.
 
 **After that:** step 1c (frontend: Vite + React + TS + Tailwind + PWA basics; `vite.config.ts` must proxy `/api` to `http://localhost:8000`; add `lint`/`format`/`test` scripts so the root scripts pick them up).
 

@@ -604,7 +604,62 @@ All formatting lives in one module (`src/lib/format.ts`) so every screen formats
 - Notes are shown in full (multi-line) wherever they appear.
 
 ## 7. Interaction and feel
-_Pending._
+
+Goal: feel like a native iOS app on the iPhone, calm and fast on desktop. Motion explains where things come from; nothing animates just to decorate.
+
+**Motion**
+
+| What | Animation | Duration / easing |
+|---|---|---|
+| Sheet opens / closes | Slides up from the bottom; backdrop fades in | 350 ms open, 250 ms close; `cubic-bezier(0.32, 0.72, 0, 1)` (iOS sheet curve) |
+| Centered modal (`tablet`, `lg`) | Fades in and scales 0.96 → 1 | 200 ms, ease-out |
+| Dialog | Fades in and scales 1.05 → 1 (iOS alert) | 200 ms, ease-out |
+| Pushed screen | Slides in from the right over the previous one (which shifts slightly left); back reverses it. View Transitions API, no animation where unsupported | 300 ms, same curve as the sheet |
+| Tab switch | None (instant, as in iOS) | — |
+| Toast | Slides down from the top and fades; leaves upward | 250 ms in, 200 ms out |
+| Section collapse / expand (Pronóstico, "Terminados (n)") | Height + chevron rotation | 200 ms, ease-out |
+| Deleted row | Collapses its height after the dialog confirms | 200 ms |
+| Progress bars | Width grows from 0 on first render only | 400 ms, ease-out |
+| Skeleton | Slow opacity pulse | 1.5 s loop |
+
+- Animations use only `transform` and `opacity` (plus height for collapses), so they stay smooth on the iPhone.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): no slides, scales or pulses. Sheets, modals, dialogs and toasts just fade (150 ms); pushed screens and collapses change instantly; progress bars render at their final width.
+- Animations never block input: a tap during a transition acts on the destination.
+
+**Touch and gestures**
+- **Press feedback:** list rows highlight with `surface-2` while pressed (iOS style); buttons drop to 70% opacity. Feedback appears on touch start, not after a delay.
+- **Swipe to delete** (expense rows, §4.3):
+  - Dragging a row left follows the finger and reveals the red "Eliminar" button (80 px). Releasing past 40 px snaps it open; less snaps it closed.
+  - A long swipe (past ~60% of the row) opens the confirmation dialog directly. Nothing is deleted without the dialog.
+  - Only one row is open at a time; scrolling, tapping elsewhere or swiping another row closes it. Tapping an open row closes it instead of opening the edit sheet.
+  - The gesture only starts when the movement is mostly horizontal (angle < 30°), so vertical scrolling is never captured.
+  - With a mouse there is no drag: delete from the edit sheet ("Eliminar gasto"), which every swipe action also has (§2).
+- **Sheet drag to dismiss:** the sheet follows the finger from the grabber or header; released past 25% of its height, or with a fast downward flick, it closes (asking "¿Descartar…?" first if there are changes). Dragging up rubber-bands. Scrolling the form content does not drag the sheet.
+- **Back:** the back button and the browser/system back always work; there is no custom edge-swipe gesture (§3).
+- **No long-press menus, no pull-to-refresh** (§2), no double-tap actions in v1.
+- **Haptics:** none in v1. iOS Safari gives web apps no vibration API, so all feedback is visual.
+
+**Scrolling and headers**
+- Tab roots and pushed screens use the iOS **large title**; when it scrolls out of view, a compact bar appears at the top with the title centered (`title` size) over a translucent `tabbar`-colored background with blur. The back button lives in that bar.
+- Each tab keeps its scroll position (§3); pushed screens open at the top; returning from a pushed screen restores the list's position.
+- `overscroll-behavior: none` on the page, so the whole app doesn't bounce away from the tab bar; lists inside still bounce naturally.
+
+**Keyboard and focus**
+- Opening **Nuevo gasto** focuses the amount field **inside the tap handler** (iOS only shows the keyboard when focus happens during the user's tap), so the decimal keypad is up as the sheet slides in.
+- The return key goes to the next field ("Siguiente", `enterkeyhint="next"`); on the last field it saves (`enterkeyhint="done"`).
+- When the keyboard opens, the focused field scrolls into view above it; the primary button stays at the bottom of the scrolling content (it is not pinned above the keyboard).
+- Desktop shortcuts: **Esc** closes the top sheet or dialog (with the discard check), **⌘/Ctrl + Enter** saves the open form. No other shortcuts in v1.
+
+**Saving and data freshness** (v1 is online-only, CLAUDE.md)
+- **No optimistic updates:** the UI changes only after the API confirms. While saving: the button spinner and disabled form of §5; then the sheet closes, the toast appears and the screen underneath refetches.
+- Double submits are impossible: the form is disabled while a request is in flight.
+- Data is refetched when a screen opens and when the app returns to the foreground (§2); data already on screen stays visible while it refreshes (§5).
+- Deletes and other changes made on one device appear on the other on its next refetch; no live sync in v1.
+
+**No connection**
+- When the device goes offline (`navigator.onLine` / `offline` event), a slim bar appears under the status bar on every screen: **"Sin conexión"** (neutral `surface-2` with an icon, not red). It disappears when the connection returns, and the current screen refetches.
+- Screens stay usable for reading what is already loaded; saving still tries and fails with the "Sin conexión…" toast (§5), keeping the form intact.
+- **No service worker in v1:** every full launch loads the latest app files from the server, so a deploy is picked up on the next launch with no stale cached version. Opening the installed app with no connection at all shows the browser's own error page; accepted (the app can't do anything offline anyway). Revisit if that becomes annoying.
 
 ## 8. Accessibility
 _Pending._
