@@ -662,7 +662,46 @@ Goal: feel like a native iOS app on the iPhone, calm and fast on desktop. Motion
 - **No service worker in v1:** every full launch loads the latest app files from the server, so a deploy is picked up on the next launch with no stale cached version. Opening the installed app with no connection at all shows the browser's own error page; accepted (the app can't do anything offline anyway). Revisit if that becomes annoying.
 
 ## 8. Accessibility
-_Pending._
+
+Target: **WCAG 2.2 AA** in spirit. Both users are sighted, so the semantic rules below are kept because they are cheap when built in from the start (and they also give keyboard support and work with iOS Speak Screen), while testing with VoiceOver (the iOS/macOS screen reader) is a one-time pass, not a per-step check. Much is already set by §1–§7; this section collects the rules.
+
+**Color and contrast**
+- Every text color passes 4.5:1 against `surface` in both themes (§1 table); `display`/`title-lg` text would only need 3:1 but uses the same tokens anyway.
+- Focus ring (`accent`) and the selected state of chips, segments and switches are ≥ 3:1 against their background. Separators, the unselected chip border and the off switch track are decorative: the control is identified by its text label and position, as in iOS.
+- **Color never carries meaning alone:** negatives have `−`, budget states have text ("Quedan…", "Te pasaste…"), income has its label, warnings have a text message, tags are words, the current quincena column says "hoy".
+
+**Text size and zoom**
+- **Follows the iPhone's text size** (Settings › Display & Brightness › Text Size): the root font uses `-apple-system-body` on Apple devices and every size in the type scale (§1) is in `rem`, so the whole app scales with it. Supported up to the largest standard size (about 135%); the larger accessibility sizes are capped there, because the dense tables can't reflow beyond it.
+- Layouts must survive that 135%: rows grow in height instead of clipping, two-column figures wrap to one column, amounts never truncate (labels do, §6).
+- **Pinch zoom stays enabled** (§2); desktop browser zoom to 200% reflows without horizontal page scrolling (the Pronóstico grid scrolls inside its own container, as it already does).
+- Inputs are ≥ 16 px, so iOS never auto-zooms on focus (§1).
+
+**Touch and pointer**
+- Tap targets ≥ 44×44 px (§1, §2), including the period-switcher arrows, chip rows, the day/month pickers and the icon buttons in headers. Adjacent targets have at least 8 px between them or share an edge without overlap.
+- Every gesture has a button alternative: swipe to delete → "Eliminar" in the edit sheet; sheet drag down → "Cancelar"; nothing depends on hover.
+
+**Screen readers (VoiceOver)**
+- `<html lang="es-MX">`, so VoiceOver reads in Mexican Spanish. Amounts are real text (`−$1,234.56` is read as "menos 1,234 pesos 56 centavos"), never images.
+- **Semantic HTML first:** real `<button>`, `<a>`, `<label>`, `<input>`, headings in order (one `<h1>` per screen: its large title), lists as `<ul>`, the Pronóstico grid as a `<table>` with `<th scope="col">` (quincenas) and `<th scope="row">` (row names).
+- Icon-only buttons have Spanish `aria-label`s ("Agregar ingreso", "Quincena anterior", "Quincena siguiente", "Nuevo gasto" for the ＋ tab).
+- **Controls expose their state:** segmented controls are `radiogroup`/`radio` with `aria-checked`; chips are radios in a group named by its label ("Pago"); switches are `role="switch"` (a native checkbox underneath); collapsible sections and "Terminados (n)" use `aria-expanded`; the active tab/sidebar item has `aria-current="page"`.
+- **Progress bars** are `role="progressbar"` with `aria-valuetext` in words ("62% usado, quedan $1,512.00").
+- **Tags** are read as part of the row ("Sam's, Ambos, BBVA G, Supermercado, 689 pesos 26 centavos"); each list row is one focusable element with a combined label, so VoiceOver doesn't stop on every fragment.
+- **Sheets and dialogs:** `role="dialog"` + `aria-modal="true"`, labelled by their title; focus moves into them on open (to the first field, or the dialog's title), is trapped while open and returns to the opener on close (§5). Content behind them is `inert`.
+- **Toasts:** `role="status"` (success) / `role="alert"` (errors), §5. Loading regions are `aria-busy="true"` with skeletons hidden from screen readers; the "Sin conexión" bar is announced once when it appears.
+- **Navigation:** on every route change, the document title becomes "<Pantalla> · Finanzas YG" and focus moves to the screen's `<h1>`, so VoiceOver announces the new screen.
+- **Validation errors:** fields get `aria-invalid="true"` and `aria-describedby` pointing to their message; required fields are marked `aria-required`. On a failed save, focus goes to the first invalid field (§5), which reads its message.
+
+**Keyboard (desktop and iPad with keyboard)**
+- Everything works with Tab / Shift+Tab, Enter/Space, Esc and arrow keys inside radio groups (segments, chips) and pickers. Visible focus ring everywhere (§5).
+- A **"Saltar al contenido"** skip link is the first focusable element on `lg` (jumps past the sidebar).
+- **Pronóstico grid:** the focusable elements are the section headers (collapse/expand) and the row names (open the item); individual amount cells are not tab stops (hundreds of them), but screen readers can still read the table cell by cell.
+- Tab order follows the visual order; no positive `tabindex`.
+
+**Checks during the build**
+- `eslint-plugin-jsx-a11y` in the frontend lint (step 1c).
+- Each build step ends with a quick pass on its screens: keyboard only on desktop, light + dark, the largest standard text size, and reduced motion on.
+- **One VoiceOver pass on the iPhone** once the main flows exist (after build step 6): log in, add an expense, browse Gastos, read Pronóstico; fix what reads badly. Not repeated per step.
 
 ## 9. Copy and tone
 _Pending._
