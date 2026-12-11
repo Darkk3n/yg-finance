@@ -385,16 +385,16 @@ Mockups: canvas page "Pantallas: Más y Categorías". Tab root (`/more`), large 
 Mockups: canvas page "Pantallas: Mi cuenta". Pushed from Más (`/account`; back "‹ Más"). **Hogar is a section of this screen**, not its own screen: `/household` and the Más row are dropped. Invites are created only by the seed/CLI script (DATA_MODEL §4), so the app has no invite UI.
 
 1. **Profile card:** initial in an accent-tint circle, display name, email (muted), and a **"Cambiar nombre"** button that opens a one-field dialog. Each user can change only their own name. The email is not editable (it is the passkey user name).
-2. **Passkeys:** caption "Entras con Face ID o Touch ID, sin contraseña. Puedes tener una en cada dispositivo."
+2. **Llaves de acceso** (section title): "Entras con Face ID o Touch ID, sin contraseña. Puedes tener una en cada dispositivo."
    - One row per passkey: `device_label` (default from the browser/OS at registration, e.g. "iPhone"), "Agregada <date> · usada <hoy | hace n días | date>", and an **"Este dispositivo"** tag on the one used for the current session.
-   - Tapping a row opens a small dialog: rename it or **"Eliminar passkey"** (confirmation). Deleting the **last** passkey is blocked ("Necesitas al menos una passkey para entrar."; API code `last_passkey`).
-   - **"Agregar passkey en este dispositivo"** (accent row) starts a WebAuthn registration for the signed-in user; toast "Passkey agregada".
+   - Tapping a row opens a small dialog: rename it or **"Eliminar llave de acceso"** (confirmation). Deleting the **last** passkey is blocked ("Necesitas al menos una llave de acceso para entrar."; API code `last_passkey`).
+   - **"Agregar llave de acceso en este dispositivo"** (accent row) starts a WebAuthn registration for the signed-in user; toast "Llave de acceso agregada".
 3. **Recuperación:** one row "Códigos de recuperación" with "<n> de 10 disponibles" (in `warning` color when 3 or fewer are left). It opens a screen with the same count, an explanation and **"Generar códigos nuevos"**, which asks for confirmation ("Los códigos anteriores dejarán de funcionar.") and a Face ID / passkey check, then shows the new codes (below).
 4. **Hogar · <household name>:** read-only rows for the members: display name + email, "Tú" tag on yours. An unused invite adds a row with its email and "Invitación pendiente · vence el <date>" (or "Invitación vencida"); the person has no name yet because their user is created when they register.
 - No sessions list in v1 ("Cerrar sesión" in Más signs out this device only).
 
 **New recovery codes screen** (shown after "Generar códigos nuevos" and at the end of registration, §4.14):
-- Title "Códigos de recuperación"; caption "Si pierdes todos tus dispositivos, entras con uno de estos códigos y registras una passkey nueva. Cada código sirve una sola vez."
+- Title "Códigos de recuperación"; caption "Si pierdes todos tus dispositivos, entras con uno de estos códigos y registras una llave de acceso nueva. Cada código sirve una sola vez."
 - Warning box: "Solo los verás esta vez. Guárdalos en tu gestor de contraseñas o en un lugar seguro."
 - **10 codes**, 8 characters shown as `xxxx-xxxx`, lowercase letters and digits without look-alikes (no `0 o 1 l i`), monospace, two columns.
 - **Copiar** (all codes, one per line) and **Compartir…** (Web Share API: iOS share sheet, e.g. to save in Passwords/Notes; hidden where unsupported).
@@ -407,20 +407,20 @@ Mockups: canvas page "Pantallas: Acceso". Full-screen flows: no tab bar or sideb
 **First use.** Each person's first screen is **Aceptar invitación**, opened from the link the seed/CLI script prints. Any device works, but the iPhone is recommended: passkeys sync through the password manager (iCloud Keychain), so one created on the iPhone also works on the Mac with the same Apple ID. On a device without the passkey, the browser's own passkey dialog offers signing in with the phone (QR code + Face ID); a passkey for that device can then be added in Mi cuenta (4.13).
 
 **Aceptar invitación** (`/invite/:token`)
-- App icon, title "Te invitaron a Finanzas YG", "Hogar **<household name>**. Crea tu passkey para entrar con Face ID, sin contraseña."
+- App icon, title "Te invitaron a Finanzas YG", "Hogar **<household name>**. Crea tu llave de acceso para entrar con Face ID, sin contraseña."
 - **Tu nombre** (required, placeholder "Cómo te verá la otra persona"; becomes `display_name`) and **Correo** (from the invite, read-only).
-- **"Crear passkey"** (primary, Face ID glyph) → WebAuthn registration → the new recovery codes screen (4.13) → on iPhone Safari only, the install screen below → Inicio. Caption: "Después te daremos 10 códigos de recuperación para guardar."
+- **"Crear llave de acceso"** (primary, Face ID glyph) → WebAuthn registration → the new recovery codes screen (4.13) → on iPhone Safari only, the install screen below → Inicio. Caption: "Después te daremos 10 códigos de recuperación para guardar."
 - Invalid, expired or used token: the form is replaced by "Esta invitación ya no es válida. Pide una nueva." (API codes `invite_invalid`, `invite_expired`, `invite_used`, all shown with that one message).
-- Cancelling the Face ID prompt leaves the form as it was; other WebAuthn errors show a toast "No se pudo crear la passkey. Intenta de nuevo."
+- Cancelling the Face ID prompt leaves the form as it was; other WebAuthn errors show a toast "No se pudo crear la llave de acceso. Intenta de nuevo."
 
 **Agrégala a tu pantalla de inicio** (only in iOS/iPadOS Safari when not running standalone; shown once after registration or recovery. iPadOS Safari reports a Mac user agent, so detect it as "Macintosh" with `navigator.maxTouchPoints > 1`)
-- iOS has no install prompt, so the screen explains it: caption "Así se abre como una app, a pantalla completa. Al abrirla desde el ícono, entra una vez con tu passkey." (the installed app does not share Safari's session cookie).
+- iOS has no install prompt, so the screen explains it: caption "Así se abre como una app, a pantalla completa. Al abrirla desde el ícono, entra una vez con tu llave de acceso." (the installed app does not share Safari's session cookie).
 - Three numbered steps with the matching iOS glyphs: "Toca **Compartir** en la barra de Safari", "Elige **Agregar a inicio**", "Toca **Agregar**".
 - "Ahora no" continues to Inicio. Not shown on desktop computers, other browsers, or inside the installed app.
 
 **Iniciar sesión** (`/login`)
 - App icon, "Finanzas YG" and the tagline "Las finanzas de la casa, quincena por quincena." (**to review** with feedback).
-- One primary button **"Entrar con passkey"**: no email field (discoverable credentials; the OS shows the saved passkeys). Link **"¿Perdiste tus dispositivos? Usa un código"** → `/recover`.
+- One primary button **"Entrar con llave de acceso"**: no email field (discoverable credentials; the OS shows the saved passkeys). Link **"¿Perdiste tus dispositivos? Usa un código"** → `/recover`.
 - Cancelled prompt: nothing happens. Failure: toast "No se pudo entrar. Intenta de nuevo." Rate limited: "Demasiados intentos. Espera unos minutos." (`rate_limited`).
 - After login: go to `next` if present, else Inicio.
 
@@ -429,8 +429,8 @@ Mockups: canvas page "Pantallas: Acceso". Full-screen flows: no tab bar or sideb
 - **No draft saving in v1:** a form open when the session ends is lost (kept simple on purpose).
 
 **Recuperar acceso** (`/recover`; back "‹ Iniciar sesión")
-- Title "Recuperar acceso"; caption "Escribe tu correo y uno de tus códigos de recuperación. Luego crearás una passkey nueva en este dispositivo."
-- **Correo** and **Código** (monospace; case, spaces and dashes ignored). Caption: "Al crear la passkey, el código queda usado y ya no sirve."
+- Title "Recuperar acceso"; caption "Escribe tu correo y uno de tus códigos de recuperación. Luego crearás una llave de acceso nueva en este dispositivo."
+- **Correo** and **Código** (monospace; case, spaces and dashes ignored). Caption: "Al crear la llave de acceso, el código queda usado y ya no sirve."
 - **Continuar** → code check → Face ID registration of a new passkey → (install screen on iPhone Safari) → Inicio, with a toast "Te quedan <n> códigos". With 3 or fewer left, Inicio shows a card "Te quedan pocos códigos de recuperación" linking to Mi cuenta.
 - Wrong email or code: one message, "Correo o código incorrecto" (`invalid_recovery_code`); rate limited as in login. The code is only used up once the passkey is saved (DATA_MODEL §4).
 
@@ -532,7 +532,7 @@ Mockup: canvas page "Componentes" (every component in its states, light and dark
 - **Top center** at every width, below the safe area (status bar/notch); max width 360 px. `surface` (`surface-2` in dark) card, `rounded-card`, `shadow-float`, a 20 px icon (check in `income`, alert in `negative`) and one line of text.
 - Success toasts last ~3 s, error toasts ~5 s; swipe up or tap to dismiss. **One at a time:** a new toast replaces the current one.
 - Announced to screen readers (`role="status"`; errors `role="alert"`).
-- Used for the result of an action ("Gasto guardado", "Compra liquidada", "Passkey agregada") and for errors that don't belong to a field. Not used for anything the user must act on (that is a dialog).
+- Used for the result of an action ("Gasto guardado", "Compra liquidada", "Llave de acceso agregada") and for errors that don't belong to a field. Not used for anything the user must act on (that is a dialog).
 
 **Lists and display**
 - **Grouped list card:** `surface`, `rounded-card`, rows ≥ 44 px, separators inset to the text. Row variants: one line (label + value/chevron), two lines (title + `caption` subtitle in `ink-muted`), with an amount right-aligned (`body`, tabular), with tags.
@@ -704,7 +704,70 @@ Target: **WCAG 2.2 AA** in spirit. Both users are sighted, so the semantic rules
 - **One VoiceOver pass on the iPhone** once the main flows exist (after build step 6): log in, add an expense, browse Gastos, read Pronóstico; fix what reads badly. Not repeated per step.
 
 ## 9. Copy and tone
-_Pending._
+
+**Voice**
+- **Tú, never usted.** Two people using their own app: warm, direct, short. "Te queda esta quincena", not "Su saldo disponible".
+- Plain Mexican Spanish from the spreadsheet and the bank statement, no finance jargon or anglicisms where a common word exists ("gasto", not "transacción"; "Agregar", not "Añadir").
+- No exclamation marks, no emoji, no jokes in messages about money. Calm even when the balance is negative: "Te faltan $1,200.00" style facts, never "¡Cuidado!".
+- Refer to people by their **display name**; never "usuario", "tu pareja" or "Usuario B". The viewer is "Yo"/"tú"; "Otra persona" appears only in mockups.
+
+**Patterns**
+
+| Element | Rule | Examples |
+|---|---|---|
+| Screen and sheet titles | Noun, sentence case | "Gastos fijos", "Nueva compra a meses" |
+| Buttons | Verb in infinitive, + object when not obvious | "Guardar", "Guardar cambios", "Agregar ingreso", "Liquidar", "Reintentar" |
+| Toasts (success) | Noun + past participle, no period | "Gasto guardado", "Compra liquidada", "Llave de acceso agregada" |
+| Confirmations | Title as a question naming the thing; message says the consequence; button repeats the verb | "¿Eliminar «Sam's» por $689.26?" · "No se puede deshacer." · "Eliminar" |
+| Blocked actions | Title says what can't be done; message says why and what to do | "No se puede archivar" · "Sears todavía tiene… Termínalos o cámbialos de tarjeta antes de archivarla." · "Entendido" |
+| Validation errors | What to do, not what went wrong | "Escribe un monto mayor a $0", "Elige una tarjeta" |
+| Empty states | "Aún no hay/tienes <cosa>" + action button | "Aún no hay gastos fijos" · "Agregar gasto fijo" |
+| Captions | One sentence explaining the rule behind what's shown, ending with a period | "Cada tarjeta se paga siempre en la misma quincena." |
+| Placeholders | Example or hint, never the label repeated | "Cómo te verá la otra persona" |
+
+- **Sentence case everywhere** (only the first word and names capitalized), including buttons and titles. Month and weekday names lowercase inside sentences (§6).
+- **Quotes:** «» around user-entered names inside messages and dialogs ("¿Eliminar «Sam's»?"); “ ” when a caption quotes a UI label ("lo marcado “Ambos” cuenta al 50%").
+- Ellipsis "…" (one character) on buttons that open a further step ("Liquidar…", "Compartir…") and in progress labels ("Guardando…").
+- Numbers and amounts follow §6; never spell out numbers ("3 de 18", not "tres de dieciocho").
+
+**Glossary** (use exactly these words; the code term is in parentheses)
+
+| Concept | UI word(s) | Avoid |
+|---|---|---|
+| Pay period | **quincena**; its payday "el 15" / "fin de mes" | periodo, ciclo |
+| Expense (`expenses`) | **gasto** | transacción, cargo (except "cargo" for an installment charge) |
+| Card / payment method (`payment_methods`) | **tarjeta**; kinds "Crédito", "Departamental" | método de pago, forma de pago |
+| Cash or debit (`payment_method_id` NULL) | **Efectivo / débito** (always together, with spaced slash) | contado (that is the forecast row) |
+| Logged card/cash expenses row in the forecast | **Contado** (the spreadsheet's word) | — |
+| Recurring expense (`recurring_expenses`) | **gasto fijo** | recurrente, suscripción (that's a category) |
+| Set-aside fund (`covers_category_id`) | **fondo apartado**, short "fondo"; "cubre <categoría>" | presupuesto (different thing) |
+| Income (`incomes`) | **ingreso**; "lo recibe" | entrada, sueldo (unless it's the item's name) |
+| Installment plan (`installment_plans`) | **compra a meses**; section "Meses sin intereses"; each charge "mensualidad"; early payoff "liquidar" / "liquidada" | MSI (as a label), plan, financiamiento |
+| Budget (`budgets`) | **presupuesto**; "Quedan…", "Te pasaste…" | límite, tope |
+| Fuel log (`fuel_logs`) | **carga** (de gasolina); "gasolinera", "tanque lleno", "rendimiento" (km/L) | recarga, registro |
+| Forecast | **Pronóstico**; "saldo", "Te queda", "Total gastos" | proyección, balance |
+| Shared (`responsible_user_id` NULL) | **Ambos**; question "Para quién" | compartido, mancomunado |
+| Statement cut-off / due day | **día de corte**, **fecha límite de pago**, **estado de cuenta** | cierre, vencimiento (as a label) |
+| Household | **hogar** | familia, grupo, cuenta |
+| User account | **Mi cuenta**, "cerrar sesión", "iniciar sesión" / "entrar" | perfil, login |
+| Passkey (WebAuthn credential) | **llave de acceso**, plural "llaves de acceso" (the word iOS, macOS and Chrome use in Spanish) | passkey, contraseña, clave |
+| Recovery codes | **códigos de recuperación** | códigos de respaldo |
+| Archive a card | **archivar** / "reactivar" | desactivar, borrar |
+
+**Enum labels** (code → UI)
+
+| Code | UI |
+|---|---|
+| `every_pay_period` / `monthly` / `one_time` | "Cada quincena" / "Mensual" / "Una vez" (segments); in row subtitles "Cada quincena" / "Mensual" / "Una sola vez · <fecha>" |
+| `pay_half` 1 / 2 | "15" / "Fin de mes" (segments); "el 15" / "a fin de mes" (in sentences) |
+| `credit_card` / `store_card` | "Crédito" / "Departamental" |
+| responsible: viewer / NULL / other user | "Yo" / "Ambos" / <display name> |
+| amount suffix by recurrence | "por quincena" / "por mes" / (none) |
+
+**`src/i18n/es.ts`**
+- One typed object, grouped by area: `common` (buttons, states), `nav`, one group per screen (`expenses`, `forecast`, `incomes`…), `enums` (the table above), `errors` (API `code` → message, §5) and `format` (month names, §6).
+- Keys in English, values in Spanish. Interpolated strings are functions with typed parameters: `deleteExpenseTitle: (name: string, amount: string) => \`¿Eliminar «${name}» por ${amount}?\``. Plurals are functions too: `expenseCount: (n: number) => n === 1 ? '1 gasto' : \`${n} gastos\``.
+- Seeded in step 1c with every string already written in §4–§8, so the screens are built from it rather than from literals.
 
 ## 10. Frontend library decisions
 _Pending._
