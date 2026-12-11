@@ -58,7 +58,9 @@ Follow the `ui-design-phase` skill; work topic by topic with the user and record
 - iPad mini 8.3" added as a third device (both orientations): §2 now has a `tablet` breakpoint (600–1023 px: tab bar, 640 px column, forms as centered modals, Pronóstico opens as grid); landscape uses the `lg` layout; everything must work with touch and mouse.
 - §4.15 Presupuestos (viewer sees only Tuyos + Ambos; form Yo · Ambos) and §4.16 Gasolina (one vehicle in v1, "Registrar también como gasto" on by default) decided. All §4 screens done.
 - 2026-12-09 (end of session): paused. The user is reviewing everything and collecting the partner's feedback; on return, handle their questions/feedback first (apply changes to the doc and canvas), then continue.
-- Next: §5 shared components and patterns, then §6–§10.
+- 2026-12-10: the user and their partner accepted §1–§4 with no changes. The design can still change after real use: update `docs/UI_DESIGN.md` and the canvas when it does.
+- §5 Shared components drafted (pending the user's review): sheet/modal/dialog rules, buttons, grouped-row fields, native date + custom month and day pickers, validation and API-code mapping, top-center toasts, lists, loading/empty/error. Mockup: canvas page "Componentes" (light and dark).
+- Next: §6–§10.
 
 **After that:** step 1c (frontend: Vite + React + TS + Tailwind + PWA basics; `vite.config.ts` must proxy `/api` to `http://localhost:8000`; add `lint`/`format`/`test` scripts so the root scripts pick them up).
 

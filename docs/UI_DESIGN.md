@@ -2,7 +2,7 @@
 
 > Source of truth for the UI, the same way `DATA_MODEL.md` is for data. Written during build step 1d; must be approved by the user before step 1c (frontend code) begins. Mockups live in the "Finanzas YG — Visual direction" design canvas (claude.ai artifact); decisions are recorded here, not there.
 
-**Status:** in progress (step 1d). Sections marked _Pending_ are not decided yet.
+**Status:** in progress (step 1d). §1–§4 approved by both users on 2026-12-10 (still open to changes after real use). Sections marked _Pending_ are not decided yet.
 
 ## 1. Visual direction
 
@@ -477,7 +477,78 @@ Mockups: canvas page "Pantallas: Presupuestos y Gasolina". **One vehicle in v1:*
 6. Guardar → toast "Carga guardada". Edit mode: "Guardar cambios" (changes to amount or date update the linked expense too) and "Eliminar carga", whose confirmation asks whether to also delete the linked expense ("Eliminar también el gasto de $918.71").
 
 ## 5. Shared components and patterns
-_Pending._
+
+Mockup: canvas page "Componentes" (every component in its states, light and dark side by side). Built once in step 1c as shared components; screens only compose them.
+
+**Containers: which one to use**
+
+| Container | Used for | Phone (< 600 px) | `tablet` and `lg` |
+|---|---|---|---|
+| **Sheet** | Every create/edit form (Nuevo gasto, Nuevo ingreso, Editar tarjeta…) | Bottom sheet, almost full height (top 44 px leave the screen behind visible), `rounded-sheet` top corners, grabber, dimmed backdrop (`rgb(0 0 0 / 0.4)`) | Centered modal ~540 px wide, `rounded-card`, same content |
+| **Stacked sheet** | A step that belongs to an open form (Liquidar) | A second sheet over the first; closing it returns to the first | Second modal over the first |
+| **Dialog** | Confirmations, one-field edits (rename), blocked actions ("Entendido") | Centered, 300 px wide, `rounded-card` | Same |
+| **Pushed page** | Lists and details (Ingresos, card detail) | Full screen with back button | Content column (§2) |
+
+- Sheet header: "Cancelar" (accent text) on the left, title centered (`title`), nothing on the right: the save button is always the primary button at the bottom. A sheet closes with Cancelar, swipe down on the grabber/header, Escape, the browser back, or tapping the backdrop on `tablet`/`lg`.
+- **Unsaved changes:** closing a sheet with edited fields asks "¿Descartar los cambios?" (Nuevo gasto: "¿Descartar este gasto?") with "Descartar" (red) and "Seguir editando". An untouched form closes without asking.
+- Dialogs: title (`title`, centered), optional message (`table` size, muted), buttons stacked full width (iOS alert style): the main action first, "Cancelar" last. A destructive main action is red text, never a filled red button. Blocked dialogs have only "Entendido". Escape or tapping the backdrop is the same as Cancelar.
+- Focus is trapped inside an open sheet or dialog and returns to the element that opened it when it closes.
+
+**Buttons**
+- **Primary:** full width, 50 px tall, `accent` fill with `on-accent` text, `title` weight 600, `rounded-control`. One per screen or sheet, at the bottom of forms (thumb reach).
+- **Secondary:** same size, `accent` text on an accent tint (accent at ~12% opacity). Example: "Liquidar…".
+- **Text button:** `accent` text, no background, min 44 px tall. Example: "Archivar tarjeta", "Agregar".
+- **Destructive text button:** `negative` text, centered under the primary button. Example: "Eliminar gasto". Deleting always goes through a confirmation dialog.
+- **Header buttons:** text ("Cancelar", "Editar", "Listo") or icon-only (＋, with `aria-label`), 44×44 touch area.
+- **States:** pressed = 70% opacity (no hover dependence; hover is a slight darkening for mice only); disabled = 40% opacity and not focusable by tap; **saving** = spinner + "Guardando…" ("Liquidando…", "Eliminando…"), the button and the whole form disabled until the API responds.
+
+**Form fields**
+- Layout follows the §4 mockups: **iOS grouped rows** on `surface` cards (`surface-2` inside sheets in dark mode), label on the left, value on the right, 44 px min height, 0.5 px separators inset 14 px. Segmented controls and chips sit outside the cards with a small `caption` label above them.
+- **Amount field:** large centered input (34/40 bold, tabular), label "Monto" above it in `caption`. `inputmode="decimal"`, accepts `,` or `.` as decimal separator while typing, max two decimals, formatted as `$1,234.56` on blur. Placeholder `$0.00`.
+- **Text field row:** label left, input right-aligned; `body-lg` (17 px, so iOS doesn't zoom). Long text fields (Notas) use a multi-line row under the label.
+- **Picker row:** label, current value in `ink-muted`, chevron. Tapping opens a list (in a sheet on the phone, a popover anchored to the row on `tablet`/`lg`) with a checkmark on the selected item. Used for Categoría. Empty optional value shows "Sin categoría" / "Ninguna".
+- **Segmented control:** 2–4 options (more → chips), 32 px tall inside a 36 px track (the whole control row is ≥ 44 px with its padding), selected segment raised (`surface` + light shadow; dark `#636366`). `role="radiogroup"` semantics.
+- **Chips:** single choice from a list that can grow (Pago, Gasolinera, recent descriptions), `rounded-full`, 36 px tall (44 px touch area with spacing), horizontal scroll without a visible scrollbar. Selected = `accent` fill + `on-accent` text; unselected = `surface` with `line` border.
+- **Switch:** iOS-style, on = `accent`; off track = `#E9E9EA` light / `#48484A` dark (not `surface-2`, which would vanish against dark grouped rows), white knob in both. Always in a row with its label; a caption under the card explains what it does when it matters.
+- **Date (day):** the **native** `<input type="date">` (iOS wheel/calendar, desktop browser picker), shown as a row with the formatted value ("Hoy, 6 dic"; §6) and the native input stretched invisibly over the row.
+- **Month:** a **custom month picker**: popover/sheet with "‹ 2027 ›" and a 3×4 grid of months ("ene" … "dic"); selected = `accent` fill; current month = `accent` outline; months outside the allowed range are disabled. Optional months ("Hasta") add a "Sin fin" button at the bottom.
+- **Day of month (1–31):** a 7-column grid of numbers in the same popover/sheet (Día de corte, Fecha límite). Caption under it: "Si el mes es más corto, cuenta el último día."
+- **Focus:** every focusable element shows a 2 px `accent` focus ring (`:focus-visible`, offset 2 px); inside grouped rows the ring is drawn inside the row.
+
+**Validation and errors**
+- Client-side validation runs **on the save attempt**, not while typing. Each invalid field gets a `negative` message under its card/control in `caption` size (with `aria-describedby`), the row label turns `negative`, and the form scrolls to and focuses the **first** invalid field.
+- After the first save attempt, a field re-validates as it changes, so the message disappears as soon as it is fixed.
+- Messages are short and say what to do: "Escribe un monto mayor a $0", "Escribe un nombre", "Elige una tarjeta".
+- **API errors** (`{"code": "..."}`; `src/i18n/es.ts` maps every code to Spanish):
+  - **Field codes**, shown under the field like a client error: `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `odometer_not_increasing`.
+  - **Blocking codes**, shown in a dialog with "Entendido" whose message lists what blocks the action (data comes with the error): `payment_method_in_use`, `category_in_use`, `last_passkey`.
+  - **Auth codes** (`invite_*`, `invalid_recovery_code`, `rate_limited`) are handled on their screens (§4.14).
+  - `401` → `/login?next=…` with the "Tu sesión terminó" notice (§4.14).
+  - Any other code or `5xx` → error toast "Algo salió mal. Intenta de nuevo."
+  - **No connection** (request fails without a response) → error toast "Sin conexión. Revisa tu internet e intenta de nuevo."
+  - In every case the form stays open with its data and the button re-enabled.
+
+**Toasts**
+- **Top center** at every width, below the safe area (status bar/notch); max width 360 px. `surface` (`surface-2` in dark) card, `rounded-card`, `shadow-float`, a 20 px icon (check in `income`, alert in `negative`) and one line of text.
+- Success toasts last ~3 s, error toasts ~5 s; swipe up or tap to dismiss. **One at a time:** a new toast replaces the current one.
+- Announced to screen readers (`role="status"`; errors `role="alert"`).
+- Used for the result of an action ("Gasto guardado", "Compra liquidada", "Passkey agregada") and for errors that don't belong to a field. Not used for anything the user must act on (that is a dialog).
+
+**Lists and display**
+- **Grouped list card:** `surface`, `rounded-card`, rows ≥ 44 px, separators inset to the text. Row variants: one line (label + value/chevron), two lines (title + `caption` subtitle in `ink-muted`), with an amount right-aligned (`body`, tabular), with tags.
+- **Section header** above a card: `caption` label in `ink-muted` on the left, subtotal on the right (tabular). Inside dense tables (Pronóstico) the header row uses `surface-2`.
+- **Tags/badges:** `rounded-full`, `caption` weight 500, 20 px tall: "Ambos" = accent tint, other person's name / "Fondo" / "Parcial" / "Este dispositivo" / "Tú" = neutral tint (`surface-2`).
+- **Collapsed group row:** "Terminados (3)" with a chevron that rotates when expanded.
+- **Swipe action:** swiping a row left reveals a red "Eliminar" button (80 px); details in §7.
+- **Progress bar:** 4 px (rows) or 6 px (cards) tall, `rounded-full`, neutral track (`line` at 50%); fill `accent` below 90%, `warning` from 90%, `negative` past 100%.
+- **Period switcher card:** "‹ Quincena del 1 al 15 dic ›" (or "‹ Diciembre 2026 ›") with 44 px arrow buttons.
+- **Summary card:** label in `caption`, main figure in `display`, secondary figures in two or three columns under a separator.
+
+**Loading, empty and error states**
+- **Loading:** skeletons shaped like the content (grey bars with the card/row geometry, a slow pulse that is off under reduced motion). No full-screen spinners. Skeletons appear only if loading takes more than ~300 ms, to avoid flashing.
+- **Refetch** (returning to the app, reopening a screen): the current data stays visible while it refreshes; no skeletons.
+- **Empty state:** centered in the content area: one `title` line ("Aún no hay ingresos"), an optional `table`-size explanation, and the action button when there is one ("Agregar ingreso", primary style but auto width).
+- **Load error:** the card or list is replaced by "No se pudo cargar" + a "Reintentar" text button; the rest of the screen stays usable.
 
 ## 6. Data display conventions
 _Pending._ Seen in the mockups, to confirm: `$` omitted inside grid cells, empty cells for no charge (not `0.00`), negatives in red with a `−` sign.
