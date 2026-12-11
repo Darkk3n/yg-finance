@@ -2,7 +2,7 @@
 
 > Source of truth for the UI, the same way `DATA_MODEL.md` is for data. Written during build step 1d; must be approved by the user before step 1c (frontend code) begins. Mockups live in the "Finanzas YG — Visual direction" design canvas (claude.ai artifact); decisions are recorded here, not there.
 
-**Status:** in progress (step 1d). §1–§4 approved by both users on 2026-12-10 (still open to changes after real use). Sections marked _Pending_ are not decided yet.
+**Status:** approved by the user on 2026-12-10 (§1–§4 also by both users). Step 1d is complete. The design can still change after real use: update this document and the canvas when it does.
 
 ## 1. Visual direction
 
@@ -770,4 +770,24 @@ Target: **WCAG 2.2 AA** in spirit. Both users are sighted, so the semantic rules
 - Seeded in step 1c with every string already written in §4–§8, so the screens are built from it rather than from literals.
 
 ## 10. Frontend library decisions
-_Pending._
+
+Principle: few dependencies, each doing real work; everything visual is our own Tailwind (CLAUDE.md: no component-styling library). Headless libraries (behavior and accessibility, no styles) are allowed. Exact versions are pinned when step 1c installs them.
+
+| Need | Choice | Why |
+|---|---|---|
+| Routing | **TanStack Router** (file-based routes via its Vite plugin) | Type-checked links and route params (a broken link or missing param fails at compile time); search params validated with Zod (`?group=cards\|cash`, `next=`); `beforeLoad` on the authenticated layout redirects to `/login?next=…`; nested layout for the tab shell; pairs with TanStack Query. Chosen over React Router 7 for the type safety, accepting a slightly steeper start. |
+| Server data | **TanStack Query** | Matches §7 exactly: refetch on screen open and on returning to the foreground (`refetchOnWindowFocus` + `visibilitychange`), keeps old data visible while refreshing, invalidates lists after a save. No optimistic updates (§7). |
+| API client and types | **`openapi-typescript` + `openapi-fetch`** | TypeScript types generated from FastAPI's OpenAPI schema (`/api/openapi.json`), so the frontend never hand-writes DTOs (like NSwag in .NET). A thin wrapper maps errors to the `code` handling of §5 and `401` to the login redirect. |
+| Forms | **React Hook Form + Zod** | RHF's `mode: 'onSubmit'` + `reValidateMode: 'onChange'` is exactly §5's validation timing; focuses the first invalid field; Zod schemas hold the client rules (length limits of §6, amount > 0). Server field errors are set with `setError`. |
+| Sheets, dialogs, popovers, radio groups, switch | **Radix UI primitives** (headless) | Focus trap, `aria-modal`, inert background, Esc, focus return and keyboard handling done right (§5, §8). Styled entirely with our Tailwind classes. The sheet's drag-to-dismiss and the row swipe are our own small pointer-event code (§7). |
+| Toasts | **Sonner** | Top-center, `visibleToasts={1}`, swipe to dismiss, `role="status"`/`alert`, durations per type (§5); rendered unstyled with our classes. |
+| Icons | **Lucide** (`lucide-react`) | Outline, round caps, `currentColor`, stroke width set to 1.8 (§1); tree-shaken, only used icons ship. Custom glyphs (Face ID, iOS share) as inline SVG. |
+| Passkeys | **`@simplewebauthn/browser`** | Already fixed by CLAUDE.md. |
+| Animation | **None** (CSS transitions + View Transitions API) | §7's motion is all `transform`/`opacity`; no motion library needed. |
+| Dates | **None** (`Intl` + our `format.ts`) | Values are date-only strings (`YYYY-MM-DD`) and months; quincena math is a few pure functions; month names come from our table (§6). |
+| Money math | **None**; integer cents for previews | The backend is the source of truth (`Decimal`). Live previews in forms (Mensualidad = total ÷ months, price per liter) convert the typed decimal string to integer cents, compute, round half up, and format; never `parseFloat` on money. |
+| Charts | **None in v1** | Budgets and fuel use bars and tables (§4.15–4.16). |
+| Global state | **None** | Server state lives in TanStack Query, view state in the URL (§3) and component state; the signed-in user comes from a `useSession` query. |
+| PWA | **A static `manifest.webmanifest`** in `public/` + the `<meta>`/icon tags of §2 | No plugin needed without a service worker (§7). |
+| Tests | **Vitest + Testing Library** | Unit tests for `format.ts`, quincena helpers and money previews; component tests for forms. End-to-end tests (Playwright) only if needed later. |
+| Lint and format | **ESLint** (flat config, `typescript-eslint`, `react-hooks`, `jsx-a11y`) + **Prettier** with `prettier-plugin-tailwindcss` | `jsx-a11y` is required by §8; the Tailwind plugin keeps class order consistent. Wired to the root `pnpm lint` / `pnpm format`. |
