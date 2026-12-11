@@ -35,22 +35,18 @@ class ApiError(Exception):
         self.field = field
 
 
-class ErrorResponse(BaseModel):
-    """Body of every error except validation errors (used in routes' `responses=`)."""
-
-    code: str
-    field: str | None = None  # set for field-level business errors, e.g. "name"
-    details: dict[str, Any] | None = None
-
-
 class FieldError(BaseModel):
     field: str | None  # "amount", "items.0.name"; None when the error is about the whole body
     code: str  # Pydantic's error type, e.g. "missing", "string_too_long", "greater_than"
 
 
-class ValidationErrorResponse(BaseModel):
-    code: str = "validation_error"
-    fields: list[FieldError]
+class ErrorResponse(BaseModel):
+    """Body of every error (used in routes' `responses=`). Keys left empty are omitted."""
+
+    code: str
+    field: str | None = None  # set for field-level business errors, e.g. "name"
+    details: dict[str, Any] | None = None
+    fields: list[FieldError] | None = None  # only for code "validation_error"
 
 
 # Codes for errors that FastAPI/Starlette raise themselves (unknown route, wrong method...).
@@ -83,7 +79,7 @@ async def _validation_error_handler(request: Request, exc: Exception) -> JSONRes
         # loc looks like ("body", "amount") or ("query", "from"); drop where it came from.
         path = [str(part) for part in error["loc"][1:]]
         fields.append(FieldError(field=".".join(path) or None, code=error["type"]))
-    return _json(422, ValidationErrorResponse(fields=fields))
+    return _json(422, ErrorResponse(code="validation_error", fields=fields))
 
 
 async def _http_error_handler(request: Request, exc: Exception) -> JSONResponse:

@@ -2,10 +2,14 @@
 
 from fastapi import APIRouter
 
-from app.api import health
-from app.errors import ValidationErrorResponse
+from app.api import auth, health, invites, sessions, users
+from app.errors import ErrorResponse
 
 # Declaring 422 here replaces FastAPI's default validation-error schema in OpenAPI with ours
 # (app/errors.py), so the generated frontend types match what the API really sends.
-api_router = APIRouter(prefix="/api", responses={422: {"model": ValidationErrorResponse}})
+api_router = APIRouter(prefix="/api", responses={422: {"model": ErrorResponse}})
 api_router.include_router(health.router)
+api_router.include_router(invites.router)
+api_router.include_router(auth.router)
+api_router.include_router(users.router)
+api_router.include_router(sessions.router)

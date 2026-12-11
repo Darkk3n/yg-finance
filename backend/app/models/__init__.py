@@ -4,6 +4,7 @@ Alembic's env.py imports it so `alembic revision --autogenerate` can see all tab
 """
 
 from app.models.auth import (
+    AuthAttempt,
     AuthChallenge,
     ChallengePurpose,
     Household,
@@ -15,6 +16,7 @@ from app.models.auth import (
 )
 
 __all__ = [
+    "AuthAttempt",
     "AuthChallenge",
     "ChallengePurpose",
     "Household",

@@ -1,4 +1,5 @@
-"""Auth tables: households, users, passkeys, challenges, sessions, invites, recovery codes.
+"""Auth tables: households, users, passkeys, challenges, sessions, invites, recovery codes,
+auth attempts (rate limiting).
 
 Source of truth: docs/DATA_MODEL.md §4. Auth tables have no soft delete or audit columns
 (those are for domain tables, DATA_MODEL §2).
@@ -14,6 +15,7 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     LargeBinary,
     Text,
     func,
@@ -87,7 +89,12 @@ class AuthChallenge(Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
-    challenge: Mapped[bytes] = mapped_column(LargeBinary)
+    # Unique: the browser's answer only carries the challenge, so step 2 finds the row by it.
+    challenge: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    # Registering with an invite: the invite this challenge was issued for.
+    invite_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("invites.id", ondelete="CASCADE"), index=True
+    )
     purpose: Mapped[ChallengePurpose] = mapped_column(
         Enum(
             ChallengePurpose,
@@ -144,3 +151,22 @@ class RecoveryCode(Base):
     code_hash: Mapped[bytes] = mapped_column(LargeBinary)  # HMAC-SHA256, like invites
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AuthAttempt(Base):
+    """One request to a rate-limited auth endpoint (login, register; recovery in step 2e).
+
+    Rate limits need shared memory and serverless functions have none, so attempts are rows:
+    before each request we count this client's recent rows (app/services/rate_limits.py).
+    """
+
+    __tablename__ = "auth_attempts"
+    __table_args__ = (
+        # The count query filters by action + IP + time: one index serves it.
+        Index("ix_auth_attempts_action_client_ip_created_at", "action", "client_ip", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=UUID_DEFAULT)
+    action: Mapped[str] = mapped_column(Text)  # "login", "register" (AuthAction values)
+    client_ip: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

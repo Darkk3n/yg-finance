@@ -85,7 +85,8 @@ CREATE TABLE passkeys (
 CREATE TABLE auth_challenges (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id     UUID REFERENCES users(id) ON DELETE CASCADE,   -- NULL allowed for login before user is known
-    challenge   BYTEA NOT NULL,
+    challenge   BYTEA NOT NULL UNIQUE,                         -- step 2 finds the row by the challenge the browser signed
+    invite_id   UUID REFERENCES invites(id) ON DELETE CASCADE, -- register with an invite: the invite it was issued for
     purpose     challenge_purpose NOT NULL,
     expires_at  TIMESTAMPTZ NOT NULL,                          -- now() + 5 minutes
     used_at     TIMESTAMPTZ
@@ -113,6 +114,15 @@ CREATE TABLE invites (
     used_by_user_id UUID REFERENCES users(id)
 );
 
+-- Rate limiting (serverless functions share no memory, so attempts are rows). Rows older than a day are deleted as new ones arrive.
+CREATE TABLE auth_attempts (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    action      TEXT NOT NULL,                   -- 'login', 'register' (step 2e adds 'recovery')
+    client_ip   TEXT NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_auth_attempts_action_client_ip_created_at ON auth_attempts (action, client_ip, created_at);
+
 CREATE TABLE recovery_codes (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -124,8 +134,9 @@ CREATE TABLE recovery_codes (
 
 **Auth rules**
 - The household and its invites are created by the admin CLI (`pnpm cli create-household`, `pnpm cli create-invite EMAIL`), never by an endpoint. Users are created when they accept an invite (register a passkey). Invites expire after 7 days by default (`--days`); the invite token is 32 random lowercase hex characters, shown once by the CLI as the link `<APP_URL>/invite/<token>`, and only its HMAC is stored.
+- **Registering with an invite:** the new user's id is `uuid5(<fixed namespace>, invite.id)`. It doubles as the WebAuthn user handle, which the browser needs before the user exists; being derived, it is the same on every attempt, so a retried registration replaces the passkey on the device instead of leaving an orphan. The register challenge stores `invite_id`, and registration checks it matches the invite in the request.
 - Every protected route depends on a FastAPI `current_user` dependency (valid, non-revoked, non-expired session) → otherwise `401`.
-- Rate-limit the login, register and recovery endpoints.
+- Rate-limit the login, register and recovery endpoints: at most 20 requests per client IP and action in a sliding 10 minutes (every request counts, failed or not; a login is 2 requests), else `429 rate_limited`. Register covers the invite check, the register challenge and `POST /api/users`. The client IP comes from `X-Forwarded-For` only when `TRUST_PROXY_HEADERS=true` (set it on Vercel, which sets that header itself).
 - **Recovery codes:** 10 per user, generated with `secrets` (never `random`): 8 characters from lowercase letters and digits without look-alikes (`0 o 1 l i`), shown as `xxxx-xxxx`. Shown once; only `code_hash` is stored. Generating a new set deletes the old rows and requires a fresh passkey check (`reauth` challenge, valid 5 minutes).
 - **Code hashing:** `recovery_codes.code_hash` and `invites.code_hash` are HMAC-SHA256 of the normalized code (lowercase, dashes and spaces removed) keyed with `AUTH_CODE_SECRET` (env var; Vercel + local `.env`, never in the DB). A leaked database alone can't be brute-forced offline. Compare with `hmac.compare_digest`.
 - **Using a recovery code** consumes it only when the new passkey is registered: the code is checked, a `register` challenge is issued for that user, and on successful registration one transaction marks the code used, stores the passkey and creates the session. Wrong email or code returns one generic error (`invalid_recovery_code`).

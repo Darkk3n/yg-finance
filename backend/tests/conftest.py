@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.config import get_settings
+from app.db import get_session
 from app.main import app
 
 
@@ -42,3 +43,20 @@ async def db_session() -> AsyncIterator[AsyncSession]:
             await session.close()
             await transaction.rollback()
     await engine.dispose()
+
+
+@pytest.fixture
+async def api_client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
+    """Client for the real app whose requests use the test's rolled-back `db_session`.
+
+    https: the session cookie is Secure, so httpx (like a browser) only stores and sends it back
+    over HTTPS. The client keeps cookies between requests, like a browser tab.
+    """
+
+    async def override_get_session() -> AsyncIterator[AsyncSession]:
+        yield db_session
+
+    app.dependency_overrides[get_session] = override_get_session
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as client:
+        yield client
+    app.dependency_overrides.clear()

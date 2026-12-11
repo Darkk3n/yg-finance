@@ -8,10 +8,11 @@ Usage in a route:
 
 from typing import Annotated
 
-from fastapi import Depends, Response
+from fastapi import Depends, Request, Response
 from fastapi.security import APIKeyCookie
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db import get_session
 from app.errors import ApiError
 from app.models import User
@@ -68,3 +69,17 @@ async def current_user(active: Annotated[ActiveSession, Depends(current_session)
 
 CurrentSession = Annotated[ActiveSession, Depends(current_session)]
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def client_ip(request: Request) -> str:
+    """The caller's IP address, for rate limits."""
+    if get_settings().trust_proxy_headers:
+        # "client, proxy1, proxy2": the first entry is the original client.
+        forwarded = request.headers.get("x-forwarded-for", "")
+        first = forwarded.split(",")[0].strip()
+        if first:
+            return first
+    return request.client.host if request.client else "unknown"
+
+
+ClientIp = Annotated[str, Depends(client_ip)]

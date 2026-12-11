@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -23,8 +24,22 @@ class Settings(BaseSettings):
     # Key for HMAC-hashing invite and recovery codes (DATA_MODEL §4). At least 32 random bytes,
     # e.g. `python -c "import secrets; print(secrets.token_hex(32))"`.
     auth_code_secret: str = Field(min_length=32)
-    # Public URL of the frontend: invite links point here (and WebAuthn checks it in step 2d).
+    # Public URL of the frontend: invite links point here, and passkeys are bound to its host.
     app_url: str = "http://localhost:5173"
+    # Take the client IP (for rate limits) from X-Forwarded-For. Only true behind a proxy that
+    # sets that header itself (Vercel does); otherwise any client could fake its IP with it.
+    trust_proxy_headers: bool = False
+
+    @property
+    def webauthn_origin(self) -> str:
+        """The origin the browser reports when signing, e.g. "https://finanzas.example.com"."""
+        parts = urlsplit(self.app_url)
+        return f"{parts.scheme}://{parts.netloc}"
+
+    @property
+    def webauthn_rp_id(self) -> str:
+        """WebAuthn "relying party" id: the bare host name, e.g. "localhost"."""
+        return urlsplit(self.app_url).hostname or "localhost"
 
     @field_validator("database_url")
     @classmethod

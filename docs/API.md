@@ -59,12 +59,17 @@ Every action of the UI maps onto a resource change:
 | Flow | Step 1 | Step 2 |
 |---|---|---|
 | Check an invite | `GET /api/invites/{token}` → household name, email | — |
-| Register with an invite | `POST /api/auth/challenges` `{"purpose": "register", "invite_token": "…"}` → WebAuthn options | `POST /api/users` `{"invite_token", "display_name", "credential"}` → `201`, session cookie set |
-| Log in | `POST /api/auth/challenges` `{"purpose": "login"}` | `POST /api/sessions` `{"credential"}` → `201`, session cookie set |
+| Register with an invite | `POST /api/auth/challenges` `{"purpose": "register", "invite_token": "…"}` → WebAuthn options | `POST /api/users` `{"invite_token", "display_name", "device_label"?, "credential"}` → `201` with the user, session cookie set |
+| Log in | `POST /api/auth/challenges` `{"purpose": "login"}` | `POST /api/sessions` `{"credential"}` → `201` with the user, session cookie set |
 | Log out | — | `DELETE /api/sessions/current` → `204`, cookie cleared |
 | Add a llave de acceso | `POST /api/auth/challenges` `{"purpose": "register"}` (signed in) | `POST /api/me/passkeys` `{"credential", "device_label"}` → `201` |
 | Recover access | `POST /api/auth/challenges` `{"purpose": "register", "email", "recovery_code"}` | `POST /api/recoveries` `{"email", "recovery_code", "credential"}` → `201`, session cookie set |
 | Re-authenticate | `POST /api/auth/challenges` `{"purpose": "reauth"}` | `POST /api/auth/reauth` `{"credential"}` → short-lived proof stored on the session |
+
+- `POST /api/auth/challenges` answers `201` with `{"options": {...}}`: the WebAuthn options JSON for `@simplewebauthn/browser` (`startRegistration` / `startAuthentication`). `credential` in step 2 is the JSON those functions return.
+- The "user" returned by `POST /api/users` and `POST /api/sessions` is `{"id", "display_name", "email"}`.
+- `device_label` ("iPhone", "Mac") is detected by the frontend (it can tell an iPad from a Mac, the server can't); optional, 40 characters max.
+- Each challenge is valid for one attempt within 5 minutes. Any failure in step 2 (unknown, used or expired challenge, wrong origin, bad signature, unknown passkey) is one code, `422 passkey_invalid`, shown as the generic "try again" toast.
 
 ## 5. Read models (screens that need computed data)
 
@@ -102,7 +107,8 @@ Every error has the same body:
 ```
 
 - `code`: stable English snake_case; the frontend maps it to Spanish (UI_DESIGN §5). `details` is optional and only carries data the UI needs to build its message.
-- **Validation errors** (`422`) use the same shape with a list of fields: `{"code": "validation_error", "fields": [{"field": "amount", "code": "too_small"}]}`. FastAPI's default 422 body is replaced by an exception handler that produces this format.
+- **Validation errors** (`422`) use the same shape with a list of fields: `{"code": "validation_error", "fields": [{"field": "amount", "code": "greater_than"}]}`. FastAPI's default 422 body is replaced by an exception handler that produces this format. Each field `code` is Pydantic's error type (`missing`, `string_too_short`, `string_too_long`, `greater_than`, `extra_forbidden`, …); `field` is a dotted path (`items.0.name`) and is left out when the error is about the whole body.
+- All errors share one schema in OpenAPI, `ErrorResponse` (`code`, plus optional `field`, `details`, `fields`); keys without a value are left out.
 
 | Status | When | Example codes |
 |---|---|---|
@@ -110,7 +116,7 @@ Every error has the same body:
 | `404` | Not found, deleted, **or in another household** (never reveal that it exists) | `not_found` |
 | `409` | A business rule blocks the change | `payment_method_in_use`, `category_in_use`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
 | `410` | Expired invite | `invite_expired` |
-| `422` | Invalid input (shape, lengths, ranges, cross-field rules) | `validation_error`, `odometer_not_increasing`, `invalid_recovery_code`, `invite_invalid` |
+| `422` | Invalid input (shape, lengths, ranges, cross-field rules) | `validation_error`, `odometer_not_increasing`, `invalid_recovery_code`, `invite_invalid`, `passkey_invalid` |
 | `429` | Rate limit on auth endpoints | `rate_limited` |
 | `500` | Unexpected error (logged; never leaks details) | `internal_error` |
 | `503` | Database unreachable | `database_unavailable` |
