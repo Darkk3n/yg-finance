@@ -6,6 +6,7 @@ Repo/package name: `yg-finance`. User-facing app name (PWA manifest, page titles
 A private expense tracker and pay-period forecast for 2 users (a couple), replacing a spreadsheet. Installable PWA on iPhone + web on desktop. Not public, never on the App Store.
 
 **Read `docs/DATA_MODEL.md` before writing migrations, models, schemas or endpoints.** It is the source of truth for tables, rules and scope.
+**Read `docs/API.md` before writing routers, Pydantic schemas or the frontend API client.** It is the source of truth for the REST conventions (URLs, methods, status codes, JSON format, error codes).
 
 ## Stack
 | Layer | Choice |
@@ -46,6 +47,7 @@ v1 is **online-only**. Show a loading state while saving and a toast when the AP
 - Step 1b: backend skeleton in `backend/` (uv, Python 3.14). `app/config.py` (pydantic-settings, `get_settings()` cached, reads the repo-root `.env`, rewrites `postgresql://` to `postgresql+psycopg://`), `app/db.py` (async engine, `SessionLocal`, `Base` with a naming convention, `get_session` yield dependency), `app/api/router.py` (`/api` prefix) + `app/api/health.py` (`GET /api/health`, `SELECT 1`, 503 with `code: database_unavailable`), Alembic with async `env.py` (no migrations yet; new revisions are ruff-formatted by a post-write hook), ruff + pytest (`tests/conftest.py` gives an in-process `httpx.AsyncClient`; the health integration test needs local Postgres up). OpenAPI docs at `/api/docs`.
 - `README.md` is a placeholder (title + folder list). This repo is part of the user's portfolio: write a proper showcase README with the user at the end of the project; don't add setup/script docs to it in the meantime.
 - Step 1d: UI design phase complete; `docs/UI_DESIGN.md` approved by the user on 2026-12-10 (§1–§4 also by the partner). Mockups in the "Finanzas YG — Visual direction" canvas artifact, one page per topic (incl. "Componentes"). Data-model changes made along the way: card cut-off rule (§6.1), 6-month minimum forecast range (§6.5), early installment payoff (§6.2), recovery-code rules (§4), `categories.icon` dropped, 50% share rounding (§6.3), text length limits. UI wording: passkeys are "llave de acceso". Frontend libraries are fixed in UI_DESIGN §10 (TanStack Router, TanStack Query, openapi-typescript + openapi-fetch, React Hook Form + Zod, Radix primitives, Sonner, Lucide).
+- REST API conventions written in `docs/API.md` (pending the user's review).
 
 **Next step: 1c — frontend setup**
 Vite + React + TS + Tailwind v4 + PWA basics (static manifest, no service worker), following `docs/UI_DESIGN.md` §1, §2 and §10: theme tokens in `src/index.css`, TanStack Router with the tab-shell layout, `src/i18n/es.ts` and `src/lib/format.ts` skeletons. `vite.config.ts` must proxy `/api` to `http://localhost:8000`; add `lint`/`format`/`test` scripts so the root scripts pick them up.
