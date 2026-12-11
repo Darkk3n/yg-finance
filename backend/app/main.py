@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.api.router import api_router
 from app.db import engine
+from app.errors import register_error_handlers
 
 
 @asynccontextmanager
@@ -25,4 +26,5 @@ app = FastAPI(
     redoc_url=None,
 )
 
+register_error_handlers(app)
 app.include_router(api_router)

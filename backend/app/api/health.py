@@ -3,13 +3,13 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
+from app.errors import ApiError, ErrorResponse
 
 router = APIRouter(tags=["health"])
 
@@ -19,10 +19,6 @@ class HealthResponse(BaseModel):
     database: str
 
 
-class ErrorResponse(BaseModel):
-    code: str
-
-
 @router.get(
     "/health",
     response_model=HealthResponse,
@@ -30,9 +26,9 @@ class ErrorResponse(BaseModel):
 )
 async def health(
     session: Annotated[AsyncSession, Depends(get_session)],
-) -> HealthResponse | JSONResponse:
+) -> HealthResponse:
     try:
         await session.execute(text("SELECT 1"))
-    except SQLAlchemyError:
-        return JSONResponse(status_code=503, content={"code": "database_unavailable"})
+    except SQLAlchemyError as error:
+        raise ApiError(503, "database_unavailable") from error
     return HealthResponse(status="ok", database="ok")
