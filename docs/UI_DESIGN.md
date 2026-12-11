@@ -238,7 +238,7 @@ The forecast grid of DATA_MODEL §6.5. Amounts are **the viewed person's share**
 **Desktop:** full content width (exception to the 720 px column, §2). Toolbar: title + caption on the left; person switch, range, "Contraer todo" and "Hoy" on the right.
 
 **Phone and `tablet` width:** two views of the same data, with a toggle in the header ("Ver cuadrícula" / "Ver quincena"); the choice is remembered on the device. The phone starts in the quincena view; the `tablet` width (iPad mini portrait) starts in the grid, with the desktop toolbar wrapping onto a second row and sections expanded.
-- **Default: one quincena at a time.** Period switcher "‹ Quincena del 31 dic ›" (starts at the current quincena); a summary card with **Saldo** in large type (red if negative) and Ingreso / Gastos below; then one grouped list per section (only sections with charges in that quincena), the section subtotal in its header, rows with name, `n/total` and "Ambos" where they apply, amount on the right. "Contado" rows expand to their expenses.
+- **Default: one quincena at a time.** Period switcher "‹ Quincena del 16 al 31 dic ›" (starts at the current quincena); a summary card with **Saldo** in large type (red if negative) and Ingreso / Gastos below; then one grouped list per section (only sections with charges in that quincena), the section subtotal in its header, rows with name, `n/total` and "Ambos" where they apply, amount on the right. "Contado" rows expand to their expenses.
 - **Grid:** the grid above in a horizontally scrolling card (about 3 quincenas visible); sections start collapsed on phone.
 - The phone is mainly for entering expenses; the full review happens on desktop.
 
@@ -551,7 +551,57 @@ Mockup: canvas page "Componentes" (every component in its states, light and dark
 - **Load error:** the card or list is replaced by "No se pudo cargar" + a "Reintentar" text button; the rest of the screen stays usable.
 
 ## 6. Data display conventions
-_Pending._ Seen in the mockups, to confirm: `$` omitted inside grid cells, empty cells for no charge (not `0.00`), negatives in red with a `−` sign.
+
+All formatting lives in one module (`src/lib/format.ts`) so every screen formats the same way; screens never call `Intl` or build date strings themselves.
+
+**Money (MXN)**
+- Always two decimals with thousands separators: `$1,234.56`, `$0.50`, `$12,000.00`. Never abbreviated (no "12.5k"), also in `display` size.
+- Built on `Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' })`, which gives `$1,234.56`. The amount comes from the API as a **decimal string** (`"1234.56"`, never a JSON number) and is formatted without going through floating-point arithmetic for sums; the backend does the math (`Decimal`) and the frontend only formats.
+- **Negatives:** a real minus sign `−` (U+2212) before the `$`: `−$1,234.56`, in `negative` color (§1). Intl's hyphen (`-$1,234.56`) is replaced. Only balances and overruns are ever negative ("Saldo", "Te pasaste −$240.00"); outflows are shown as positive amounts in `ink` under a label that says they are outflows.
+- **No `+` sign** on income; it is told apart by its label and `income` color.
+- **Grid cells (Pronóstico):** no `$` (`1,234.56`, `−1,234.56`), to keep columns narrow; the `$` appears in totals outside the grid and in every other screen.
+- Amounts are right-aligned with tabular figures in every list and table, and never wrap or truncate (`white-space: nowrap`); the text next to them truncates instead.
+- **Input:** while typing, the amount field shows what was typed (digits and one decimal separator, `.` or `,`); on blur it is reformatted (`1234.5` → `$1,234.50`). The value sent to the API is the decimal string `"1234.50"`.
+
+**Empty, zero and unknown**
+- **Grid cell with no charge:** empty (not `0.00`, not `—`), per DATA_MODEL §6.5.
+- **A total or summary that is zero:** `$0.00` (e.g. "Gastado $0.00" in an empty quincena).
+- **A row with nothing to show** (a card with no expenses in its next payment, Gastos › Tarjetas): `—` in `ink-muted` with a caption ("Sin gastos").
+- **A value that can't be computed** (km/L after a partial tank, a % of a missing budget): `—`.
+
+**Per-person shares (50%)**
+- Inicio and Pronóstico show the viewer's share; shared items count at 50% (DATA_MODEL §6.3). Gastos, Meses sin intereses, Gastos fijos and Presupuestos rows show **full amounts** (§4.3).
+- **Rounding:** each shared item's half is rounded to cents **per row**, half up (`$689.27 × 0.5 = 344.635 → $344.64`), and totals are the sum of those rounded rows. So every column adds up exactly as shown, the way the spreadsheet does. The two people's halves may differ from the full amount by one cent; that is accepted. (Rule recorded in DATA_MODEL §6.3.)
+- Rows that count at 50% carry the "Ambos" tag; the screen caption explains it once ("Tu parte: lo marcado “Ambos” cuenta al 50%"). The full amount is not shown next to the share.
+
+**Dates** (always in the household time zone, `America/Mexico_City`; "today" comes from it, not from UTC)
+- **Month names:** a fixed table, not Intl's abbreviations (which vary by browser and use `sept.`): short `ene feb mar abr may jun jul ago sep oct nov dic` (no period, lowercase); long `enero … diciembre`. Capitalized only at the start of a line or title ("Diciembre 2026").
+- **A day** (expense dates, rows): "Hoy", "Ayer", otherwise "5 dic"; days in another year add it: "5 dic 2025". In day-group headers the relative word comes first: "Hoy, 6 dic", "Ayer, 5 dic", then "3 dic". Weekdays are not shown.
+- **A month** (Desde/Hasta, ranges, `n/total` captions): "dic 2026"; month switchers and screen titles use the long form "Diciembre 2026".
+- **Date and time** ("Registrado por … · <fecha, hora>"): "6 dic, 4:05 p.m." (12-hour clock with `a.m.`/`p.m.`, as usual in Mexico).
+- **Relative times** only where recency matters (passkey "usada hoy / hace 3 días", then the date after 30 days).
+- Date-only values from the API (`"2026-12-06"`) are parsed as local calendar dates, never with `new Date("2026-12-06")` (which is UTC midnight and shows the previous day in Mexico).
+
+**Quincenas (pay periods)**
+- A period is `(period_month, pay_half)`: half 1 = days 1–15, paid on the 15th; half 2 = day 16 to the end of the month, paid on the last day (28, 29, 30 or 31).
+- **As a span of days** (period switchers, Gastos efectivo, Pronóstico quincena view): short "Quincena del 1 al 15 dic", "Quincena del 16 al 31 dic" (real last day: "del 16 al 28 feb"); the Inicio header caption uses the long month ("Quincena del 1 al 15 de diciembre"). The year is added only when it isn't the current one ("Quincena del 1 al 15 ene 2027").
+- **As a payday** (when something is charged or paid): "se paga el 15 dic", "pago 31 dic", "<payday> · próximo pago". `pay_half` alone (cards, recurring items): "el 15" / "a fin de mes"; segmented options "15 · Fin de mes".
+- **Grid headers:** month row "Dic 2026", day row "15" / "31" (the real last day); the current quincena adds "· hoy" on desktop.
+- "Días para el pago": "Faltan 9 días para el 15 dic", "Falta 1 día…", "Hoy es día de pago".
+
+**Other numbers**
+- Integers and counts: `1,234` (es-MX grouping). Plurals are always handled ("1 gasto", "3 gastos"; "1 mensualidad"); the strings live in `es.ts` with singular and plural forms.
+- Percentages: whole numbers without a space, "93%" (Intl's es-MX output adds a space, so it is formatted by hand).
+- Liters: three decimals, "42.315 L"; price per liter "$23.89/L"; odometer and distance as integers "45,210 km"; efficiency one decimal "12.1 km/L"; cost per km "$1.97/km".
+- Installment progress: `3/18` in grid cells; "3 de 18" in text.
+
+**Long text and truncation**
+- **Length limits** (enforced by the form and the API, DATA_MODEL validation rules): names of cards, categories, incomes, recurring items, plans, stations, vehicle and household: 40 characters; expense description 60; display name 30; notes 500; passkey label 40.
+- In list rows, the **title truncates with an ellipsis** on one line; the amount and tags never shrink. Subtitles also truncate on one line.
+- **Pronóstico first column:** fixed width (desktop 220 px, `tablet` 180 px, phone 132 px); names truncate with an ellipsis, the "Ambos" badge and `n/total` stay visible. The full name shows in a tooltip on hover (desktop) and in the item's edit sheet (tap).
+- **Recent-description chips:** max ~20 characters, ellipsis.
+- Titles of pushed screens (card name, budget category) wrap to two lines at most, then ellipsis; they never shrink the font.
+- Notes are shown in full (multi-line) wherever they appear.
 
 ## 7. Interaction and feel
 _Pending._

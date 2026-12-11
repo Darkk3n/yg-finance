@@ -242,6 +242,7 @@ CREATE INDEX ix_expenses_responsible ON expenses (household_id, responsible_user
 - `recurrence = 'one_time'` ⇒ `end_month = start_month` and `pay_half` is set.
 - `recurrence = 'monthly'` ⇒ `pay_half` set, or inherited from the payment method at creation.
 - An amount change (e.g. "Camioneta" 5500 → 6000) is **not** an UPDATE of `amount`: set `end_month` on the old row, insert a new row with `replaces_id` pointing to it. History stays intact.
+- Text length limits (Pydantic `max_length`; the columns stay `TEXT`): names (payment methods, categories, incomes, recurring expenses, installment plans, vehicles, fuel stations, household) 40 characters; `expenses.description` 60; `users.display_name` 30; notes 500; passkey `device_label` 40. Leading/trailing whitespace is trimmed; empty after trimming = missing.
 - `installment_amount × installment_count` may differ slightly from `total_amount` (rounding). Allow it.
 - **Paying off a plan early ("Liquidar")** sets `paid_off_month` and `payoff_amount_override` (required together, enforced by the CHECK). `paid_off_month` must fall within the plan: `first_charge_month <= paid_off_month <= first_charge_month + (installment_count − 1) months`. Undoing a payoff clears `paid_off_month` (the amount may stay as a quote). A paid-off plan is never deleted: deleting is only for plans entered by mistake, and it removes past charges from the forecast.
 
@@ -371,7 +372,7 @@ person_outflow  = Σ outflows where responsible_user_id = person
                 + shared_split × Σ outflows where responsible_user_id IS NULL
 person_balance  = person_income − person_outflow
 ```
-`shared_split` is always 0.5 (a constant, not configurable). Expenses always count for the person in `responsible_user_id`, regardless of who entered them or which card was used. Implement as a Python service function (or a Postgres function), not a table.
+`shared_split` is always 0.5 (a constant, not configurable). **Rounding:** the shared half is rounded to cents per item (`ROUND_HALF_UP`), and per-person totals are sums of those rounded halves, so the forecast's rows add up exactly to its totals. The two halves may differ from the full amount by one cent; accepted. Expenses always count for the person in `responsible_user_id`, regardless of who entered them or which card was used. Implement as a Python service function (or a Postgres function), not a table.
 
 ### 6.4 Installment remaining balance (for payoff planning)
 ```
