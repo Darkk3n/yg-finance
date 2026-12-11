@@ -58,7 +58,6 @@ CREATE TABLE households (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name        TEXT NOT NULL,
     timezone    TEXT NOT NULL DEFAULT 'America/Mexico_City',
-    currency    CHAR(3) NOT NULL DEFAULT 'MXN',
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -66,7 +65,7 @@ CREATE TABLE users (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     household_id  UUID NOT NULL REFERENCES households(id),
     display_name  TEXT NOT NULL,
-    email         TEXT NOT NULL UNIQUE,          -- lowercase, used as WebAuthn user name
+    email         TEXT NOT NULL UNIQUE CHECK (email = lower(email)),  -- lowercase, used as WebAuthn user name
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

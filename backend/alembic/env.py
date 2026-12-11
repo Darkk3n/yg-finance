@@ -7,12 +7,11 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+# Importing app.models registers every table on Base.metadata, so autogenerate can see them.
+import app.models  # noqa: F401
 from alembic import context
 from app.config import get_settings
 from app.db import Base
-
-# Import model modules here as they are added, so autogenerate can see their tables, e.g.:
-# import app.models  # noqa: F401
 
 config = context.config
 
