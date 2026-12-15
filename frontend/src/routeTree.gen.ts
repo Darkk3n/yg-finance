@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as RecoverRouteImport } from './routes/recover'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppExpensesRouteImport } from './routes/_app/expenses'
 import { Route as AppForecastRouteImport } from './routes/_app/forecast'
@@ -23,6 +24,11 @@ const AppRoute = AppRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecoverRoute = RecoverRouteImport.update({
+  id: '/recover',
+  path: '/recover',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -49,12 +55,14 @@ const AppMoreRoute = AppMoreRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
+  '/recover': typeof RecoverRoute
   '/expenses': typeof AppExpensesRoute
   '/forecast': typeof AppForecastRoute
   '/more': typeof AppMoreRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/recover': typeof RecoverRoute
   '/expenses': typeof AppExpensesRoute
   '/forecast': typeof AppForecastRoute
   '/more': typeof AppMoreRoute
@@ -64,6 +72,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
+  '/recover': typeof RecoverRoute
   '/_app/expenses': typeof AppExpensesRoute
   '/_app/forecast': typeof AppForecastRoute
   '/_app/more': typeof AppMoreRoute
@@ -71,13 +80,14 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/expenses' | '/forecast' | '/more'
+  fullPaths: '/' | '/login' | '/recover' | '/expenses' | '/forecast' | '/more'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/expenses' | '/forecast' | '/more' | '/'
+  to: '/login' | '/recover' | '/expenses' | '/forecast' | '/more' | '/'
   id:
     | '__root__'
     | '/_app'
     | '/login'
+    | '/recover'
     | '/_app/expenses'
     | '/_app/forecast'
     | '/_app/more'
@@ -87,6 +97,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
+  RecoverRoute: typeof RecoverRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -103,6 +114,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recover': {
+      id: '/recover'
+      path: '/recover'
+      fullPath: '/recover'
+      preLoaderRoute: typeof RecoverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -155,6 +173,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
+  RecoverRoute: RecoverRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

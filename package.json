@@ -18,6 +18,7 @@
     "db:migrate": "uv run --directory backend alembic upgrade head",
     "db:revision": "uv run --directory backend alembic revision --autogenerate -m",
     "cli": "uv run --directory backend python -m app.cli",
+    "api:types": "mkdir -p frontend/node_modules/.tmp && uv run --directory backend python -m app.openapi > frontend/node_modules/.tmp/openapi.json && pnpm --filter ./frontend exec openapi-typescript node_modules/.tmp/openapi.json -o src/api/schema.gen.ts",
     "lint": "uv run --directory backend ruff check . && pnpm --filter ./frontend run --if-present lint",
     "format": "uv run --directory backend ruff format . && pnpm --filter ./frontend run --if-present format",
     "test": "uv run --directory backend pytest && pnpm --filter ./frontend run --if-present test",

@@ -21,6 +21,8 @@ export const es = {
     retry: 'Reintentar',
     understood: 'Entendido',
     loadError: 'No se pudo cargar',
+    back: (to: string) => `‹ ${to}`,
+    dismiss: 'Cerrar aviso',
   },
 
   dates: {
@@ -64,6 +66,29 @@ export const es = {
 
   login: {
     title: 'Iniciar sesión',
+    tagline: 'Las finanzas de la casa, quincena por quincena.',
+    signIn: 'Entrar con llave de acceso',
+    signingIn: 'Entrando…',
+    lostDevices: '¿Perdiste tus dispositivos? Usa un código',
+    sessionEnded: 'Tu sesión terminó. Entra de nuevo para seguir donde estabas.',
+    failed: 'No se pudo entrar. Intenta de nuevo.',
+  },
+
+  recover: {
+    title: 'Recuperar acceso',
+  },
+
+  account: {
+    logOut: 'Cerrar sesión',
+    loggingOut: 'Cerrando sesión…',
+    logOutConfirm: '¿Cerrar sesión en este dispositivo?',
+  },
+
+  // API error codes and failures without a field (UI_DESIGN §5).
+  errors: {
+    generic: 'Algo salió mal. Intenta de nuevo.',
+    offline: 'Sin conexión. Revisa tu internet e intenta de nuevo.',
+    rateLimited: 'Demasiados intentos. Espera unos minutos.',
   },
 
   placeholder: {
