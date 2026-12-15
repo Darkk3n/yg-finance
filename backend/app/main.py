@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.router import api_router
+from app.config import get_settings
 from app.db import engine
 from app.errors import register_error_handlers
 
@@ -25,6 +26,10 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
     redoc_url=None,
 )
+
+# Read the settings now, so a bad configuration (e.g. DEV_LOGIN outside localhost) stops the app
+# at startup instead of failing on the first request.
+get_settings()
 
 register_error_handlers(app)
 app.include_router(api_router)

@@ -2,10 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { Clock } from 'lucide-react'
 
-import { ApiError, NetworkError } from '../api/client'
+import { ApiError, NetworkError, type User } from '../api/client'
 import { logIn, sessionQuery } from '../api/session'
 import { AppHeader, AuthLayout } from '../components/AuthLayout'
 import { PrimaryButton } from '../components/Button'
+import { DevSignIn } from '../components/DevSignIn'
 import { FaceIdIcon } from '../components/icons/FaceIdIcon'
 import { es } from '../i18n/es'
 import { notify } from '../lib/notify'
@@ -30,12 +31,14 @@ const LoginScreen = () => {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
+  const signedIn = async (user: User) => {
+    queryClient.setQueryData(sessionQuery.queryKey, user)
+    await navigate({ href: next ?? '/', replace: true })
+  }
+
   const login = useMutation({
     mutationFn: logIn,
-    onSuccess: async (user) => {
-      queryClient.setQueryData(sessionQuery.queryKey, user)
-      await navigate({ href: next ?? '/', replace: true })
-    },
+    onSuccess: signedIn,
     onError: (error) => {
       if (isPasskeyCancelled(error)) return // closing the Face ID prompt is not an error
       notify.error(loginErrorMessage(error))
@@ -61,6 +64,8 @@ const LoginScreen = () => {
           >
             {es.login.lostDevices}
           </Link>
+          {/* Vite replaces import.meta.env.DEV with `false` in production builds, so this is dropped. */}
+          {import.meta.env.DEV ? <DevSignIn onSignedIn={(user) => void signedIn(user)} /> : null}
         </>
       }
     >

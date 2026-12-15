@@ -17,6 +17,11 @@ interface TextFieldDialogProps {
   /** Gets the trimmed value. The parent closes the dialog once it's saved. */
   onSave: (value: string) => void
   busy?: boolean
+  /** Defaults to "Guardar" / "Guardando…". */
+  saveLabel?: string
+  busyLabel?: string
+  /** Input attributes for the kind of value (e.g. an email). */
+  inputType?: 'text' | 'email'
   /** A destructive action between Guardar and Cancelar (e.g. "Eliminar llave de acceso"). */
   destructiveAction?: { label: string; onClick: () => void }
 }
@@ -46,6 +51,9 @@ const DialogBody = ({
   requiredMessage,
   onSave,
   busy,
+  saveLabel = es.common.save,
+  busyLabel = es.common.saving,
+  inputType = 'text',
   destructiveAction,
 }: TextFieldDialogProps & { busy: boolean }) => {
   const [value, setValue] = useState(initialValue)
@@ -92,6 +100,15 @@ const DialogBody = ({
             aria-describedby={error ? errorId : undefined}
             aria-required="true"
             maxLength={maxLength}
+            type={inputType}
+            {...(inputType === 'email'
+              ? {
+                  inputMode: 'email',
+                  autoCapitalize: 'none',
+                  autoCorrect: 'off',
+                  spellCheck: false,
+                }
+              : {})}
             enterKeyHint="done"
             disabled={busy}
             className={`h-9 w-full rounded-[8px] border-[0.5px] bg-surface-2 px-2.5 text-body text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-surface ${error ? 'border-negative' : 'border-line'}`}
@@ -110,7 +127,7 @@ const DialogBody = ({
         className={`${rowClass} font-semibold text-accent`}
       >
         {busy ? <Spinner /> : null}
-        {busy ? es.common.saving : es.common.save}
+        {busy ? busyLabel : saveLabel}
       </button>
       {destructiveAction ? (
         <button

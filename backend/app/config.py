@@ -2,13 +2,16 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Self
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/app/config.py -> parents[2] is the repo root, where .env lives.
 REPO_ROOT_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+
+LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 
 class Settings(BaseSettings):
@@ -29,6 +32,10 @@ class Settings(BaseSettings):
     # Take the client IP (for rate limits) from X-Forwarded-For. Only true behind a proxy that
     # sets that header itself (Vercel does); otherwise any client could fake its IP with it.
     trust_proxy_headers: bool = False
+    # Local development only: `POST /api/dev/sessions` signs in as any user by email, without a
+    # passkey, and `pnpm cli dev-user` creates users without an invite. Never set it in Vercel:
+    # with an APP_URL other than localhost the app refuses to start (see below).
+    dev_login: bool = False
 
     @property
     def webauthn_origin(self) -> str:
@@ -40,6 +47,14 @@ class Settings(BaseSettings):
     def webauthn_rp_id(self) -> str:
         """WebAuthn "relying party" id: the bare host name, e.g. "localhost"."""
         return urlsplit(self.app_url).hostname or "localhost"
+
+    @model_validator(mode="after")
+    def dev_login_only_on_localhost(self) -> Self:
+        # Runs after all fields are read (like IValidatableObject across properties). Raising here
+        # makes Settings() fail, and with it the app's startup: a deployed app can't have it on.
+        if self.dev_login and self.webauthn_rp_id not in LOCAL_HOSTS:
+            raise ValueError(f"DEV_LOGIN is only allowed when APP_URL is local, not {self.app_url}")
+        return self
 
     @field_validator("database_url")
     @classmethod

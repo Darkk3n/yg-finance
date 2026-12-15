@@ -74,6 +74,13 @@ export const es = {
     lostDevices: '¿Perdiste tus dispositivos? Usa un código',
     sessionEnded: 'Tu sesión terminó. Entra de nuevo para seguir donde estabas.',
     failed: 'No se pudo entrar. Intenta de nuevo.',
+    // The button only appears in `pnpm dev` (needs DEV_LOGIN=true in the backend .env).
+    devSignIn: 'Entrar sin llave de acceso (desarrollo)',
+    devTitle: 'Entrar como…',
+    devEmail: 'Correo',
+    devEmailRequired: 'Escribe el correo de un usuario',
+    devAction: 'Entrar',
+    devUnknownUser: 'No hay un usuario con ese correo (o DEV_LOGIN está apagado).',
   },
 
   invite: {

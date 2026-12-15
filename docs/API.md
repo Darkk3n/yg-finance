@@ -75,6 +75,8 @@ Every action of the UI maps onto a resource change:
 - `device_label` ("iPhone", "Mac") is detected by the frontend (it can tell an iPad from a Mac, the server can't); optional, 40 characters max.
 - Each challenge is valid for one attempt within 5 minutes. Any failure in step 2 (unknown, used or expired challenge, wrong origin, bad signature, unknown passkey) is one code, `422 passkey_invalid`, shown as the generic "try again" toast.
 
+**Local development only:** with the setting `DEV_LOGIN=true` (refused unless `APP_URL` is localhost), `POST /api/dev/sessions` `{"email"}` → `201` with the user and the session cookie, no passkey. It is not in the OpenAPI schema, and with the setting off it answers `404 not_found` like an unknown URL.
+
 ## 5. Read models (screens that need computed data)
 
 Money math happens on the server (UI_DESIGN §6), so screens that show totals read **computed resources**, not raw rows:
