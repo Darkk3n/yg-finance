@@ -7,12 +7,17 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.config import get_settings
-from app.db import get_session
-from app.main import app
-from app.services import invites
-from tests.auth_helpers import register
-from tests.fake_authenticator import FakeAuthenticator
+from tests.database import use_test_database
+
+# Before anything imports app.db: its engine must be created with the test database's URL.
+use_test_database()
+
+from app.config import get_settings  # noqa: E402
+from app.db import get_session  # noqa: E402
+from app.main import app  # noqa: E402
+from app.services import invites  # noqa: E402
+from tests.auth_helpers import register  # noqa: E402
+from tests.fake_authenticator import FakeAuthenticator  # noqa: E402
 
 
 @pytest.fixture
