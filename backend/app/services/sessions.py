@@ -51,6 +51,7 @@ async def create_session(
         user_agent=user_agent[:MAX_USER_AGENT_LENGTH] if user_agent else None,
         last_seen_at=now,
         expires_at=now + SESSION_LIFETIME,
+        reauthenticated_at=now,  # every session starts right after a passkey check
     )
     db.add(session)
     await db.flush()

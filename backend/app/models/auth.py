@@ -124,6 +124,9 @@ class Session(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # 60 days, sliding
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When this session last passed a passkey check (login, registration or reauth). Sensitive
+    # actions, like generating new recovery codes, need one in the last 5 minutes.
+    reauthenticated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Invite(Base):
@@ -154,7 +157,7 @@ class RecoveryCode(Base):
 
 
 class AuthAttempt(Base):
-    """One request to a rate-limited auth endpoint (login, register; recovery in step 2e).
+    """One request to a rate-limited auth endpoint (login, register, recovery).
 
     Rate limits need shared memory and serverless functions have none, so attempts are rows:
     before each request we count this client's recent rows (app/services/rate_limits.py).
@@ -167,6 +170,6 @@ class AuthAttempt(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=UUID_DEFAULT)
-    action: Mapped[str] = mapped_column(Text)  # "login", "register" (AuthAction values)
+    action: Mapped[str] = mapped_column(Text)  # an AuthAction value, e.g. "login"
     client_ip: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

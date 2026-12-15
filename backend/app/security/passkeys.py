@@ -82,13 +82,23 @@ def registration_options(
     return options_to_json_dict(options)
 
 
-def authentication_options(*, challenge: bytes) -> dict[str, Any]:
-    """Options for `navigator.credentials.get()`. No allow-list: any passkey for this site."""
+def authentication_options(
+    *, challenge: bytes, allow_credential_ids: list[bytes] | None = None
+) -> dict[str, Any]:
+    """Options for `navigator.credentials.get()`.
+
+    Login sends no allow-list (any passkey for this site); reauth lists the signed-in user's
+    passkeys, so the device only offers theirs.
+    """
     options = webauthn.generate_authentication_options(
         rp_id=get_settings().webauthn_rp_id,
         challenge=challenge,
         timeout=TIMEOUT_MS,
         user_verification=UserVerificationRequirement.REQUIRED,
+        allow_credentials=[
+            PublicKeyCredentialDescriptor(id=credential_id)
+            for credential_id in allow_credential_ids or []
+        ],
     )
     return options_to_json_dict(options)
 

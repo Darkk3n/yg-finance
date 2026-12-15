@@ -46,20 +46,27 @@ def clear_session_cookie(response: Response) -> None:
     )
 
 
-async def current_session(
+async def optional_session(
     response: Response,
     token: Annotated[str | None, Depends(_session_cookie)],
     db: Annotated[AsyncSession, Depends(get_session)],
-) -> ActiveSession:
+) -> ActiveSession | None:
+    """The caller's session, or None when signed out (for routes that work either way)."""
     if not token:
-        raise ApiError(401, "not_authenticated")
+        return None
     active = await sessions.find_active_session(db, token)
-    if active is None:
-        raise ApiError(401, "not_authenticated")
-    if active.extended:
+    if active is not None and active.extended:
         await db.commit()
         # Renew the cookie too, or the browser would drop it 60 days after login anyway.
         set_session_cookie(response, token)
+    return active
+
+
+async def current_session(
+    active: Annotated[ActiveSession | None, Depends(optional_session)],
+) -> ActiveSession:
+    if active is None:
+        raise ApiError(401, "not_authenticated")
     return active
 
 
@@ -67,6 +74,7 @@ async def current_user(active: Annotated[ActiveSession, Depends(current_session)
     return active.user
 
 
+OptionalSession = Annotated[ActiveSession | None, Depends(optional_session)]
 CurrentSession = Annotated[ActiveSession, Depends(current_session)]
 CurrentUser = Annotated[User, Depends(current_user)]
 

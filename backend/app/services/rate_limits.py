@@ -23,6 +23,7 @@ RETENTION = timedelta(days=1)
 class AuthAction(enum.StrEnum):
     LOGIN = "login"
     REGISTER = "register"  # invite check, register challenge, POST /api/users
+    RECOVERY = "recovery"  # recovery challenge, POST /api/recoveries
 
 
 async def check_and_record(

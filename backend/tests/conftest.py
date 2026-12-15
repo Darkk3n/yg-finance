@@ -10,6 +10,7 @@ from sqlalchemy.pool import NullPool
 from app.config import get_settings
 from app.db import get_session
 from app.main import app
+from app.services import invites
 
 
 @pytest.fixture
@@ -60,3 +61,11 @@ async def api_client(db_session: AsyncSession) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as client:
         yield client
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def invite_token(db_session: AsyncSession) -> str:
+    """A household "Casa" and an unused invite for ana@example.com; returns the link token."""
+    household = await invites.create_household(db_session, "Casa")
+    created = await invites.create_invite(db_session, household.id, "ana@example.com")
+    return created.token

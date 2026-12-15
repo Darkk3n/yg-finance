@@ -52,7 +52,7 @@ Every action of the UI maps onto a resource change:
 | Rename / delete category | `PATCH` / `DELETE /api/categories/{id}` | Delete is blocked while a fund or budget uses it: `409 category_in_use`. |
 | Change my name | `PATCH /api/me` `{"display_name": "…"}` | |
 | Rename / delete a llave de acceso | `PATCH` / `DELETE /api/me/passkeys/{id}` | Deleting the last one: `409 last_passkey`. |
-| Generate new recovery codes | `POST /api/me/recovery-codes` | Needs a fresh `reauth` check; replaces the old set; the response is the only time the codes are returned. `GET` returns only the count left. |
+| Generate new recovery codes | `POST /api/me/recovery-codes` → `201` `{"codes": ["abcd-2345", …]}` | Needs a passkey check in the last 5 minutes (sign-in or `reauth`; else `403 reauth_required`), used up by this call; replaces the old set; the response is the only time the codes are returned. `GET` returns only the count left: `{"remaining": 9}`. |
 
 **Auth flows** (two steps each, because WebAuthn needs a server challenge first):
 
@@ -63,10 +63,11 @@ Every action of the UI maps onto a resource change:
 | Log in | `POST /api/auth/challenges` `{"purpose": "login"}` | `POST /api/sessions` `{"credential"}` → `201` with the user, session cookie set |
 | Log out | — | `DELETE /api/sessions/current` → `204`, cookie cleared |
 | Add a llave de acceso | `POST /api/auth/challenges` `{"purpose": "register"}` (signed in) | `POST /api/me/passkeys` `{"credential", "device_label"}` → `201` |
-| Recover access | `POST /api/auth/challenges` `{"purpose": "register", "email", "recovery_code"}` | `POST /api/recoveries` `{"email", "recovery_code", "credential"}` → `201`, session cookie set |
-| Re-authenticate | `POST /api/auth/challenges` `{"purpose": "reauth"}` | `POST /api/auth/reauth` `{"credential"}` → short-lived proof stored on the session |
+| Recover access | `POST /api/auth/challenges` `{"purpose": "register", "email", "recovery_code"}` | `POST /api/recoveries` `{"email", "recovery_code", "device_label"?, "credential"}` → `201` with the user plus `recovery_codes_remaining`, session cookie set |
+| Re-authenticate | `POST /api/auth/challenges` `{"purpose": "reauth"}` (signed in) | `POST /api/auth/reauth` `{"credential"}` → `204`; the proof (`sessions.reauthenticated_at`) lasts 5 minutes |
 
 - `POST /api/auth/challenges` answers `201` with `{"options": {...}}`: the WebAuthn options JSON for `@simplewebauthn/browser` (`startRegistration` / `startAuthentication`). `credential` in step 2 is the JSON those functions return.
+- A `register` challenge takes either `invite_token` or `email` + `recovery_code` (anything else is a `422 validation_error`).
 - The "user" returned by `POST /api/users` and `POST /api/sessions` is `{"id", "display_name", "email"}`.
 - `device_label` ("iPhone", "Mac") is detected by the frontend (it can tell an iPad from a Mac, the server can't); optional, 40 characters max.
 - Each challenge is valid for one attempt within 5 minutes. Any failure in step 2 (unknown, used or expired challenge, wrong origin, bad signature, unknown passkey) is one code, `422 passkey_invalid`, shown as the generic "try again" toast.
@@ -115,6 +116,7 @@ Every error has the same body:
 | `401` | No valid session | `not_authenticated` |
 | `404` | Not found, deleted, **or in another household** (never reveal that it exists) | `not_found` |
 | `409` | A business rule blocks the change | `payment_method_in_use`, `category_in_use`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
+| `403` | Needs a fresh passkey check | `reauth_required` |
 | `410` | Expired invite | `invite_expired` |
 | `422` | Invalid input (shape, lengths, ranges, cross-field rules) | `validation_error`, `odometer_not_increasing`, `invalid_recovery_code`, `invite_invalid`, `passkey_invalid` |
 | `429` | Rate limit on auth endpoints | `rate_limited` |
@@ -122,7 +124,7 @@ Every error has the same body:
 | `503` | Database unreachable | `database_unavailable` |
 
 - Name conflicts and other field-level business errors add `"field"` to the body (`{"code": "category_name_taken", "field": "name"}`) so the form can show the message under the field.
-- `403` is not used: there are no roles, and other households' data is answered with `404`.
+- `403` is used only for `reauth_required` (signed in, but the action needs a fresh passkey check). There are no roles, and other households' data is answered with `404`.
 
 > FastAPI: raise a custom `ApiError(status, code, details)` exception and register one handler that turns it into this JSON; the ASP.NET equivalent is an exception filter or `ProblemDetails` middleware.
 

@@ -4,46 +4,15 @@ Uses FakeAuthenticator, so WebAuthn verification is real. Needs local Postgres (
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
-import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import SESSION_COOKIE_NAME
 from app.models import Invite, Passkey, Session, User
-from app.services import invites
+from tests.auth_helpers import get_options, register
 from tests.fake_authenticator import FakeAuthenticator
-
-
-@pytest.fixture
-async def invite_token(db_session: AsyncSession) -> str:
-    household = await invites.create_household(db_session, "Casa")
-    created = await invites.create_invite(db_session, household.id, "ana@example.com")
-    return created.token
-
-
-async def get_options(client: AsyncClient, body: dict[str, Any]) -> dict[str, Any]:
-    response = await client.post("/api/auth/challenges", json=body)
-    assert response.status_code == 201, response.text
-    return response.json()["options"]
-
-
-async def register(
-    client: AsyncClient, authenticator: FakeAuthenticator, token: str, name: str = "Ana"
-) -> Any:
-    options = await get_options(client, {"purpose": "register", "invite_token": token})
-    return await client.post(
-        "/api/users",
-        json={
-            "invite_token": token,
-            "display_name": name,
-            "device_label": "iPhone",
-            "credential": authenticator.create(options),
-        },
-    )
-
 
 # --- Invite check -------------------------------------------------------------------------
 

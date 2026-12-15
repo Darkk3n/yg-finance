@@ -1,4 +1,12 @@
-from app.security.codes import hash_code, new_invite_token, normalize_code
+import re
+
+from app.security.codes import (
+    code_matches,
+    hash_code,
+    new_invite_token,
+    new_recovery_code,
+    normalize_code,
+)
 
 
 def test_normalize_ignores_case_dashes_and_spaces() -> None:
@@ -22,3 +30,18 @@ def test_invite_tokens_are_random_and_url_safe() -> None:
     tokens = {new_invite_token() for _ in range(100)}
     assert len(tokens) == 100
     assert all(len(token) == 32 and token.isalnum() and token.islower() for token in tokens)
+
+
+def test_recovery_codes_have_no_look_alike_characters() -> None:
+    codes = {new_recovery_code() for _ in range(200)}
+    assert len(codes) == 200
+    for code in codes:
+        # Raw string (r"..."): backslashes are not escapes, handy for regular expressions.
+        assert re.fullmatch(r"[a-z2-9]{4}-[a-z2-9]{4}", code), code
+        assert not set(code) & set("0o1li")
+
+
+def test_code_matches_its_hash_however_it_is_typed() -> None:
+    code = new_recovery_code()
+    assert code_matches(code.upper().replace("-", " "), hash_code(code))
+    assert not code_matches("aaaa-aaaa", hash_code(code))

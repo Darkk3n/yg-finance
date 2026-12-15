@@ -100,7 +100,8 @@ CREATE TABLE sessions (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_seen_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     expires_at    TIMESTAMPTZ NOT NULL,            -- 60 days, sliding
-    revoked_at    TIMESTAMPTZ
+    revoked_at    TIMESTAMPTZ,
+    reauthenticated_at TIMESTAMPTZ                 -- last passkey check (login, registration, reauth); see Auth rules
 );
 
 -- The only way to register. Single use. Sign-up endpoint rejects anything else.
@@ -117,7 +118,7 @@ CREATE TABLE invites (
 -- Rate limiting (serverless functions share no memory, so attempts are rows). Rows older than a day are deleted as new ones arrive.
 CREATE TABLE auth_attempts (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    action      TEXT NOT NULL,                   -- 'login', 'register' (step 2e adds 'recovery')
+    action      TEXT NOT NULL,                   -- 'login', 'register', 'recovery'
     client_ip   TEXT NOT NULL,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -137,7 +138,7 @@ CREATE TABLE recovery_codes (
 - **Registering with an invite:** the new user's id is `uuid5(<fixed namespace>, invite.id)`. It doubles as the WebAuthn user handle, which the browser needs before the user exists; being derived, it is the same on every attempt, so a retried registration replaces the passkey on the device instead of leaving an orphan. The register challenge stores `invite_id`, and registration checks it matches the invite in the request.
 - Every protected route depends on a FastAPI `current_user` dependency (valid, non-revoked, non-expired session) → otherwise `401`.
 - Rate-limit the login, register and recovery endpoints: at most 20 requests per client IP and action in a sliding 10 minutes (every request counts, failed or not; a login is 2 requests), else `429 rate_limited`. Register covers the invite check, the register challenge and `POST /api/users`. The client IP comes from `X-Forwarded-For` only when `TRUST_PROXY_HEADERS=true` (set it on Vercel, which sets that header itself).
-- **Recovery codes:** 10 per user, generated with `secrets` (never `random`): 8 characters from lowercase letters and digits without look-alikes (`0 o 1 l i`), shown as `xxxx-xxxx`. Shown once; only `code_hash` is stored. Generating a new set deletes the old rows and requires a fresh passkey check (`reauth` challenge, valid 5 minutes).
+- **Recovery codes:** 10 per user, generated with `secrets` (never `random`): 8 characters from lowercase letters and digits without look-alikes (`0 o 1 l i`), shown as `xxxx-xxxx`. Shown once; only `code_hash` is stored. Generating a new set deletes the old rows and requires a fresh passkey check: `sessions.reauthenticated_at` within the last 5 minutes, else `403 reauth_required`. Creating a session (login, registration, recovery) sets it, so the first set right after registering needs no second Face ID prompt; a `reauth` challenge sets it again later. Generating a set clears it (one set per check).
 - **Code hashing:** `recovery_codes.code_hash` and `invites.code_hash` are HMAC-SHA256 of the normalized code (lowercase, dashes and spaces removed) keyed with `AUTH_CODE_SECRET` (env var; Vercel + local `.env`, never in the DB). A leaked database alone can't be brute-forced offline. Compare with `hmac.compare_digest`.
 - **Using a recovery code** consumes it only when the new passkey is registered: the code is checked, a `register` challenge is issued for that user, and on successful registration one transaction marks the code used, stores the passkey and creates the session. Wrong email or code returns one generic error (`invalid_recovery_code`).
 
