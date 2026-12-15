@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.errors import ApiError
 from app.models import Household, Invite, User
 from app.security.codes import hash_code, new_invite_token
+from app.services import categories
 
 DEFAULT_INVITE_DAYS = 7
 
@@ -44,6 +45,7 @@ async def create_household(session: AsyncSession, name: str) -> Household:
     household = Household(name=name.strip())
     session.add(household)
     await session.flush()  # sends the INSERT, so the database-generated id is available
+    await categories.seed_default_categories(session, household.id)
     return household
 
 

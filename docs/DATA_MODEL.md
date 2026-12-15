@@ -158,7 +158,8 @@ CREATE TABLE payment_methods (
     is_active          BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ,
-    UNIQUE (household_id, name)
+    -- name unique per household, ignoring case, among rows not deleted:
+    -- CREATE UNIQUE INDEX ... ON <table> (household_id, lower(name)) WHERE deleted_at IS NULL
 );
 
 CREATE TABLE categories (
@@ -168,7 +169,8 @@ CREATE TABLE categories (
     sort_order    INT NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_by_user_id UUID REFERENCES users(id), deleted_at TIMESTAMPTZ,
-    UNIQUE (household_id, name)
+    -- name unique per household, ignoring case, among rows not deleted:
+    -- CREATE UNIQUE INDEX ... ON <table> (household_id, lower(name)) WHERE deleted_at IS NULL
 );
 
 -- Salary, aguinaldo, other income.
@@ -333,7 +335,7 @@ CREATE INDEX ix_fuel_logs_vehicle ON fuel_logs (vehicle_id, odometer_km) WHERE d
 
 ### 5.3 Category seed list
 
-Seed these per household, in Spanish because users see them (`sort_order` in this order):
+Seeded when a household is created (`create_household`; migration `c043882a09dc` seeded the households that already existed). Seed these per household, in Spanish because users see them (`sort_order` in this order):
 
 | sort | `name` (stored, shown in UI) | meaning |
 |---|---|---|

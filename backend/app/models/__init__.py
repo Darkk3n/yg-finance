@@ -14,14 +14,19 @@ from app.models.auth import (
     Session,
     User,
 )
+from app.models.categories import Category
+from app.models.payment_methods import PaymentMethod, PaymentMethodKind
 
 __all__ = [
     "AuthAttempt",
     "AuthChallenge",
+    "Category",
     "ChallengePurpose",
     "Household",
     "Invite",
     "Passkey",
+    "PaymentMethod",
+    "PaymentMethodKind",
     "RecoveryCode",
     "Session",
     "User",

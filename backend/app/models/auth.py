@@ -19,7 +19,6 @@ from sqlalchemy import (
     LargeBinary,
     Text,
     func,
-    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,7 +26,7 @@ from app.db import Base
 
 # Postgres generates ids for auth rows; the database default keeps ids consistent even for
 # rows created outside the app (seed script, psql).
-UUID_DEFAULT = text("gen_random_uuid()")
+from app.models.mixins import UUID_DEFAULT
 
 
 class ChallengePurpose(enum.StrEnum):
