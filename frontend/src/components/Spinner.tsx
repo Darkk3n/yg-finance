@@ -1,4 +1,4 @@
-export function Spinner({ size = 18 }: { size?: number }) {
+export const Spinner = ({ size = 18 }: { size?: number }) => {
   return (
     <svg
       width={size}

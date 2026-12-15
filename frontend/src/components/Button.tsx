@@ -10,7 +10,7 @@ interface PrimaryButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** Full-width primary button (UI_DESIGN §5): one per screen or sheet, at the bottom. */
-export function PrimaryButton({
+export const PrimaryButton = ({
   busy = false,
   busyLabel,
   icon,
@@ -19,7 +19,7 @@ export function PrimaryButton({
   className = '',
   type = 'button',
   ...rest
-}: PrimaryButtonProps) {
+}: PrimaryButtonProps) => {
   return (
     <button
       type={type}

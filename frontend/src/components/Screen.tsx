@@ -9,7 +9,7 @@ interface ScreenProps {
 }
 
 /** A screen with the iOS large title (UI_DESIGN §4) that also sets the document title (§8). */
-export function Screen({ title, caption, children }: ScreenProps) {
+export const Screen = ({ title, caption, children }: ScreenProps) => {
   useEffect(() => {
     document.title = es.documentTitle(title)
   }, [title])

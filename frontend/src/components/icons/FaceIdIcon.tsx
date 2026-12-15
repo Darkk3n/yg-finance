@@ -1,5 +1,5 @@
 // Face ID glyph for passkey buttons (UI_DESIGN §10: custom glyphs as inline SVG, Lucide style).
-export function FaceIdIcon({ size = 22 }: { size?: number }) {
+export const FaceIdIcon = ({ size = 22 }: { size?: number }) => {
   return (
     <svg
       width={size}

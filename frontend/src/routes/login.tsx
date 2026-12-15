@@ -19,27 +19,13 @@ interface LoginSearch {
   expired?: boolean
 }
 
-// Full-screen flow without the tab bar (UI_DESIGN §4.14).
-export const Route = createFileRoute('/login')({
-  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
-    next: safeNextPath(search.next),
-    expired: search.expired === true ? true : undefined,
-  }),
-  beforeLoad: async ({ context, search }) => {
-    // Already signed in (e.g. a bookmarked /login): skip the screen.
-    const user = await context.queryClient.ensureQueryData(sessionQuery).catch(() => undefined)
-    if (user) throw redirect({ href: search.next ?? '/' })
-  },
-  component: LoginScreen,
-})
-
 function loginErrorMessage(error: unknown): string {
   if (error instanceof NetworkError) return es.errors.offline
   if (error instanceof ApiError && error.code === 'rate_limited') return es.errors.rateLimited
   return es.login.failed
 }
 
-function LoginScreen() {
+const LoginScreen = () => {
   const { next, expired } = Route.useSearch()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -96,3 +82,17 @@ function LoginScreen() {
     </AuthLayout>
   )
 }
+
+// Full-screen flow without the tab bar (UI_DESIGN §4.14).
+export const Route = createFileRoute('/login')({
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    next: safeNextPath(search.next),
+    expired: search.expired === true ? true : undefined,
+  }),
+  beforeLoad: async ({ context, search }) => {
+    // Already signed in (e.g. a bookmarked /login): skip the screen.
+    const user = await context.queryClient.ensureQueryData(sessionQuery).catch(() => undefined)
+    if (user) throw redirect({ href: search.next ?? '/' })
+  },
+  component: LoginScreen,
+})

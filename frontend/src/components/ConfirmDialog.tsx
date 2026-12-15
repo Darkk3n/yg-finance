@@ -24,7 +24,7 @@ interface ConfirmDialogProps {
  * stacked full width with the main action first and "Cancelar" last. Radix provides the focus
  * trap, `aria-modal`, Escape and focus return (§8).
  */
-export function ConfirmDialog({
+export const ConfirmDialog = ({
   open,
   onOpenChange,
   title,
@@ -35,7 +35,7 @@ export function ConfirmDialog({
   onConfirm,
   busy = false,
   busyLabel,
-}: ConfirmDialogProps) {
+}: ConfirmDialogProps) => {
   const rowClass =
     'flex min-h-11 w-full items-center justify-center gap-2 border-t border-line text-title font-normal active:bg-surface-2 disabled:opacity-40'
 

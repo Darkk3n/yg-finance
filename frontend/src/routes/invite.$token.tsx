@@ -21,12 +21,6 @@ import { shouldOfferInstall } from '../lib/device'
 import { notify } from '../lib/notify'
 import { isPasskeyCancelled } from '../lib/passkeys'
 
-// Aceptar invitación (UI_DESIGN §4.14), opened from the link the CLI prints.
-// Steps: form → Face ID → new recovery codes → (iPhone/iPad Safari: install screen) → Inicio.
-export const Route = createFileRoute('/invite/$token')({
-  component: InviteScreen,
-})
-
 const DISPLAY_NAME_MAX = 30 // users.display_name limit (API and UI_DESIGN §6)
 
 // Client rules for the form (UI_DESIGN §5): checked on submit, then on every change.
@@ -45,7 +39,7 @@ function isInviteError(error: unknown): boolean {
   return error instanceof ApiError && INVITE_ERROR_CODES.includes(error.code)
 }
 
-function InviteScreen() {
+const InviteScreen = () => {
   const { token } = Route.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -197,7 +191,7 @@ interface InviteFormProps {
   onSubmit: (values: FormValues, form: ReturnType<typeof useForm<FormValues>>) => void
 }
 
-function InviteForm({ householdName, email, pending, onSubmit }: InviteFormProps) {
+const InviteForm = ({ householdName, email, pending, onSubmit }: InviteFormProps) => {
   const formId = useId()
   const nameErrorId = useId()
   // React Hook Form ≈ a form model with validation state; `register` wires an input to it.
@@ -258,3 +252,9 @@ function InviteForm({ householdName, email, pending, onSubmit }: InviteFormProps
     </AuthLayout>
   )
 }
+
+// Aceptar invitación (UI_DESIGN §4.14), opened from the link the CLI prints.
+// Steps: form → Face ID → new recovery codes → (iPhone/iPad Safari: install screen) → Inicio.
+export const Route = createFileRoute('/invite/$token')({
+  component: InviteScreen,
+})

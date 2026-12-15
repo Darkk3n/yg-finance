@@ -9,7 +9,7 @@ const stepIcons: LucideIcon[] = [Share, SquarePlus, Check]
  * "Agrégala a tu pantalla de inicio" (UI_DESIGN §4.14): only in iPhone/iPad Safari, once,
  * after registering or recovering access (see `shouldOfferInstall`).
  */
-export function InstallScreen({ onContinue }: { onContinue: () => void }) {
+export const InstallScreen = ({ onContinue }: { onContinue: () => void }) => {
   return (
     <AuthLayout
       title={es.install.title}

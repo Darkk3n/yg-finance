@@ -7,7 +7,7 @@ import { es } from '../i18n/es'
 
 type Kind = 'success' | 'error'
 
-function ToastCard({ id, kind, message }: { id: string | number; kind: Kind; message: string }) {
+const ToastCard = ({ id, kind, message }: { id: string | number; kind: Kind; message: string }) => {
   const Icon = kind === 'success' ? CircleCheck : CircleAlert
   return (
     // Errors interrupt (`alert`), successes wait their turn (`status`), as §8 asks.

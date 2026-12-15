@@ -6,11 +6,7 @@ export interface RouterContext {
   queryClient: QueryClient
 }
 
-export const Route = createRootRouteWithContext<RouterContext>()({
-  component: RootLayout,
-})
-
-function RootLayout() {
+const RootLayout = () => {
   return (
     <>
       <Outlet />
@@ -25,3 +21,7 @@ function RootLayout() {
     </>
   )
 }
+
+export const Route = createRootRouteWithContext<RouterContext>()({
+  component: RootLayout,
+})

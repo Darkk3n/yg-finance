@@ -24,6 +24,8 @@ A private expense tracker and pay-period forecast for 2 users (a couple), replac
 
 v1 is **online-only**. Show a loading state while saving and a toast when the API responds.
 
+**React components are arrow functions** (`export const Screen = (...) => …`), enforced by ESLint (`react/function-component-definition`). In route files, define the component above `export const Route = createFileRoute(...)`: a `const` isn't hoisted. Plain helper functions may stay `function` declarations.
+
 ## Language rules
 - **UI: 100% Spanish (Mexico).** Every user-visible string: labels, buttons, toasts, validation and error messages shown to users, empty states, page titles, PWA manifest name, seed data users see (e.g. category names). Format money as MXN (`$1,234.56`) and dates in `es-MX`.
 - **Code: 100% English.** Functions, components, files, folders, variables, types, tables, columns, enum values, API routes, JSON fields, commit messages and code comments.

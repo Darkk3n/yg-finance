@@ -14,7 +14,7 @@ interface AuthLayoutProps {
  * Full-screen access flows without the tab bar (UI_DESIGN §4.14). Phone: content on `canvas`
  * with the actions at the bottom. `tablet` and up: the same content in a centered 400 px card.
  */
-export function AuthLayout({ title, children, actions }: AuthLayoutProps) {
+export const AuthLayout = ({ title, children, actions }: AuthLayoutProps) => {
   useEffect(() => {
     document.title = es.documentTitle(title)
   }, [title])
@@ -30,7 +30,7 @@ export function AuthLayout({ title, children, actions }: AuthLayoutProps) {
 }
 
 /** App icon, name and tagline at the top of the login screen. */
-export function AppHeader({ heading, subtitle }: { heading: string; subtitle: string }) {
+export const AppHeader = ({ heading, subtitle }: { heading: string; subtitle: string }) => {
   return (
     <div className="flex flex-col items-center gap-3 text-center">
       <img src="/favicon.svg" alt="" width={72} height={72} className="size-18" />

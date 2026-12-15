@@ -18,7 +18,7 @@ const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 
  * The new recovery codes (UI_DESIGN §4.13), shown once: after registering and after
  * "Generar códigos nuevos". Leaving any way other than Listo asks for confirmation.
  */
-export function RecoveryCodesView({ codes, onDone }: RecoveryCodesViewProps) {
+export const RecoveryCodesView = ({ codes, onDone }: RecoveryCodesViewProps) => {
   const [saved, setSaved] = useState(false)
   const savedId = useId()
   const allowLeave = useRef(false)

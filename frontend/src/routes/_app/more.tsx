@@ -9,11 +9,7 @@ import { Screen } from '../../components/Screen'
 import { es } from '../../i18n/es'
 import { notify } from '../../lib/notify'
 
-export const Route = createFileRoute('/_app/more')({
-  component: MoreScreen,
-})
-
-function MoreScreen() {
+const MoreScreen = () => {
   const [confirming, setConfirming] = useState(false)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -58,3 +54,7 @@ function MoreScreen() {
     </Screen>
   )
 }
+
+export const Route = createFileRoute('/_app/more')({
+  component: MoreScreen,
+})

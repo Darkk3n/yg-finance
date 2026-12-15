@@ -10,13 +10,13 @@ export interface FieldError {
  * iOS grouped rows on a card (UI_DESIGN §5 "Form fields"), with the error messages of its
  * fields listed under the card.
  */
-export function FieldGroup({
+export const FieldGroup = ({
   children,
   errors = [],
 }: {
   children: ReactNode
   errors?: FieldError[]
-}) {
+}) => {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="overflow-hidden rounded-card bg-surface tablet:bg-surface-2">{children}</div>
@@ -37,13 +37,13 @@ interface TextFieldRowProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 /** Label on the left, input on the right; separators inset 14 px between rows. */
-export function TextFieldRow({
+export const TextFieldRow = ({
   label,
   errorId,
   readOnly,
   className = '',
   ...input
-}: TextFieldRowProps) {
+}: TextFieldRowProps) => {
   const invalid = errorId !== undefined
   return (
     <div className="pl-3.5 *:border-line not-first:*:border-t-[0.5px]">

@@ -25,7 +25,7 @@ const ICON_STROKE = 1.8 // UI_DESIGN §1
  * Tab shell (UI_DESIGN §3): bottom tab bar below `lg`, left sidebar from `lg` up.
  * The ＋ (Nuevo gasto) opens the expense sheet once it exists (build step 5).
  */
-export function AppShell() {
+export const AppShell = () => {
   return (
     <div className="min-h-dvh pt-[env(safe-area-inset-top)] lg:flex">
       <nav
@@ -87,7 +87,7 @@ export function AppShell() {
   )
 }
 
-function TabLink({ item }: { item: NavItem }) {
+const TabLink = ({ item }: { item: NavItem }) => {
   return (
     <Link
       to={item.to}

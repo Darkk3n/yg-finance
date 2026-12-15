@@ -5,21 +5,12 @@ import { es } from '../../i18n/es'
 
 type ExpenseGroup = 'cards' | 'cash'
 
-// UI_DESIGN §3: the selected segment lives in the URL (?group=cards|cash).
-// Anything else in the URL falls back to "cards", so `group` is always typed as ExpenseGroup.
-export const Route = createFileRoute('/_app/expenses')({
-  validateSearch: (search: Record<string, unknown>): { group: ExpenseGroup } => ({
-    group: search.group === 'cash' ? 'cash' : 'cards',
-  }),
-  component: ExpensesScreen,
-})
-
 const segments: { group: ExpenseGroup; label: string }[] = [
   { group: 'cards', label: es.expenses.groupCards },
   { group: 'cash', label: es.expenses.groupCash },
 ]
 
-function ExpensesScreen() {
+const ExpensesScreen = () => {
   const { group } = Route.useSearch()
 
   return (
@@ -46,3 +37,12 @@ function ExpensesScreen() {
     </Screen>
   )
 }
+
+// UI_DESIGN §3: the selected segment lives in the URL (?group=cards|cash).
+// Anything else in the URL falls back to "cards", so `group` is always typed as ExpenseGroup.
+export const Route = createFileRoute('/_app/expenses')({
+  validateSearch: (search: Record<string, unknown>): { group: ExpenseGroup } => ({
+    group: search.group === 'cash' ? 'cash' : 'cards',
+  }),
+  component: ExpensesScreen,
+})

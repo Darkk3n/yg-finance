@@ -3,12 +3,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { AuthLayout } from '../components/AuthLayout'
 import { es } from '../i18n/es'
 
-// Recuperar acceso (UI_DESIGN §4.14). Built in step 2f.3.
-export const Route = createFileRoute('/recover')({
-  component: RecoverScreen,
-})
-
-function RecoverScreen() {
+const RecoverScreen = () => {
   return (
     <AuthLayout
       title={es.recover.title}
@@ -23,3 +18,8 @@ function RecoverScreen() {
     </AuthLayout>
   )
 }
+
+// Recuperar acceso (UI_DESIGN §4.14). Built in step 2f.3.
+export const Route = createFileRoute('/recover')({
+  component: RecoverScreen,
+})
