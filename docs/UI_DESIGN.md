@@ -430,7 +430,7 @@ Mockups: canvas page "Pantallas: Acceso". Full-screen flows: no tab bar or sideb
 
 **Recuperar acceso** (`/recover`; back "‹ Iniciar sesión")
 - Title "Recuperar acceso"; caption "Escribe tu correo y uno de tus códigos de recuperación. Luego crearás una llave de acceso nueva en este dispositivo."
-- **Correo** and **Código** (monospace; case, spaces and dashes ignored). Caption: "Al crear la llave de acceso, el código queda usado y ya no sirve."
+- **Correo** and **Código** (monospace; formatted while typing or pasting as `xxxx-xxxx`: lowercase, spaces and punctuation dropped, 8 characters max; fewer than 8 → "Escribe los 8 caracteres del código"). Caption: "Al crear la llave de acceso, el código queda usado y ya no sirve."
 - **Continuar** → code check → Face ID registration of a new passkey → (install screen on iPhone Safari) → Inicio, with a toast "Te quedan <n> códigos". With 3 or fewer left, Inicio shows a card "Te quedan pocos códigos de recuperación" linking to Mi cuenta.
 - Wrong email or code: one message, "Correo o código incorrecto" (`invalid_recovery_code`); rate limited as in login. The code is only used up once the passkey is saved (DATA_MODEL §4).
 

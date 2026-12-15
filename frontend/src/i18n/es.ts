@@ -126,11 +126,33 @@ export const es = {
 
   validation: {
     nameRequired: 'Escribe un nombre',
+    emailRequired: 'Escribe tu correo',
+    codeRequired: 'Escribe un código',
+    codeLength: (n: number) => `Escribe los ${n} caracteres del código`,
     tooLong: (max: number) => `Usa máximo ${max} caracteres`,
   },
 
   recover: {
     title: 'Recuperar acceso',
+    caption:
+      'Escribe tu correo y uno de tus códigos de recuperación. Luego crearás una llave de acceso nueva en este dispositivo.',
+    email: 'Correo',
+    emailPlaceholder: 'tu@correo.com',
+    code: 'Código',
+    codePlaceholder: 'xxxx-xxxx',
+    codeCaption: 'Al crear la llave de acceso, el código queda usado y ya no sirve.',
+    continue: 'Continuar',
+    creating: 'Creando llave de acceso…',
+    invalid: 'Correo o código incorrecto',
+    // This device still has a passkey of the user: they can just sign in with it.
+    alreadyOnDevice: 'Este dispositivo ya tiene tu llave de acceso. Entra con ella.',
+    failed: 'No se pudo crear la llave de acceso. Intenta de nuevo.',
+    codesLeft: (n: number) =>
+      n === 0
+        ? 'Ya no te quedan códigos. Genera nuevos en Mi cuenta.'
+        : n === 1
+          ? 'Te queda 1 código'
+          : `Te quedan ${n} códigos`,
   },
 
   account: {

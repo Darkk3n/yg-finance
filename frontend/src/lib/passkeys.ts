@@ -26,6 +26,14 @@ export async function createPasskeyCredential(options: Json): Promise<Json> {
 }
 
 /**
+ * Registration refused because this device already holds one of the user's passkeys (the server
+ * lists them in `excludeCredentials`). simplewebauthn keeps the browser's `InvalidStateError`.
+ */
+export function isPasskeyAlreadyOnDevice(error: unknown): boolean {
+  return error instanceof Error && error.name === 'InvalidStateError'
+}
+
+/**
  * The user closed the prompt (or it timed out): not an error to show (UI_DESIGN §4.14).
  * Browsers report both as `NotAllowedError`; simplewebauthn keeps that name.
  */
