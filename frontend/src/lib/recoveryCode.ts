@@ -2,6 +2,9 @@
 
 export const RECOVERY_CODE_LENGTH = 8
 
+/** "<n> de 10 disponibles" turns `warning` at this many or fewer (UI_DESIGN §4.13). */
+export const FEW_RECOVERY_CODES_LEFT = 3
+
 /**
  * Format what the user typed or pasted as "xxxx-xxxx": lowercase, letters and digits only (spaces,
  * dashes and other punctuation dropped), at most 8 characters, a dash after the 4th.

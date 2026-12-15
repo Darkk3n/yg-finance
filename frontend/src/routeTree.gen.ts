@@ -17,6 +17,8 @@ import { Route as AppExpensesRouteImport } from './routes/_app/expenses'
 import { Route as AppForecastRouteImport } from './routes/_app/forecast'
 import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
+import { Route as AppAccountIndexRouteImport } from './routes/_app/account.index'
+import { Route as AppAccountRecoveryCodesRouteImport } from './routes/_app/account.recovery-codes'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -57,6 +59,16 @@ const InviteTokenRoute = InviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAccountIndexRoute = AppAccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAccountRecoveryCodesRoute = AppAccountRecoveryCodesRouteImport.update({
+  id: '/account/recovery-codes',
+  path: '/account/recovery-codes',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -66,6 +78,8 @@ export interface FileRoutesByFullPath {
   '/forecast': typeof AppForecastRoute
   '/more': typeof AppMoreRoute
   '/invite/$token': typeof InviteTokenRoute
+  '/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/account/': typeof AppAccountIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -75,6 +89,8 @@ export interface FileRoutesByTo {
   '/more': typeof AppMoreRoute
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
+  '/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/account': typeof AppAccountIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -86,6 +102,8 @@ export interface FileRoutesById {
   '/_app/more': typeof AppMoreRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/_app/account/': typeof AppAccountIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -97,6 +115,8 @@ export interface FileRouteTypes {
     | '/forecast'
     | '/more'
     | '/invite/$token'
+    | '/account/recovery-codes'
+    | '/account/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -106,6 +126,8 @@ export interface FileRouteTypes {
     | '/more'
     | '/invite/$token'
     | '/'
+    | '/account/recovery-codes'
+    | '/account'
   id:
     | '__root__'
     | '/_app'
@@ -116,6 +138,8 @@ export interface FileRouteTypes {
     | '/_app/more'
     | '/invite/$token'
     | '/_app/'
+    | '/_app/account/recovery-codes'
+    | '/_app/account/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -183,6 +207,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/account/': {
+      id: '/_app/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AppAccountIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/account/recovery-codes': {
+      id: '/_app/account/recovery-codes'
+      path: '/account/recovery-codes'
+      fullPath: '/account/recovery-codes'
+      preLoaderRoute: typeof AppAccountRecoveryCodesRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -191,6 +229,8 @@ interface AppRouteChildren {
   AppForecastRoute: typeof AppForecastRoute
   AppMoreRoute: typeof AppMoreRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppAccountRecoveryCodesRoute: typeof AppAccountRecoveryCodesRoute
+  AppAccountIndexRoute: typeof AppAccountIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -198,6 +238,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppForecastRoute: AppForecastRoute,
   AppMoreRoute: AppMoreRoute,
   AppIndexRoute: AppIndexRoute,
+  AppAccountRecoveryCodesRoute: AppAccountRecoveryCodesRoute,
+  AppAccountIndexRoute: AppAccountIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

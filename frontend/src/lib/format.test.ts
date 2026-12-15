@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   formatDay,
+  formatDaysAgo,
+  formatFullDate,
+  formatShortDate,
+  householdDate,
   formatDayHeader,
   formatGridAmount,
   formatMoney,
@@ -68,5 +72,26 @@ describe('dates', () => {
   it('computes today in Mexico City, not UTC', () => {
     // 05:30 UTC on 7 Dec is still 23:30 on 6 Dec in Mexico City (UTC−6).
     expect(todayIsoDate(new Date('2026-12-07T05:30:00Z'))).toBe('2026-12-06')
+  })
+})
+
+describe('timestamps', () => {
+  it('takes the day in the household time zone, not UTC', () => {
+    // 3 a.m. UTC on the 7th is still the 6th in Mexico City.
+    expect(householdDate('2026-12-07T03:00:00Z')).toBe('2026-12-06')
+    expect(householdDate('2026-12-07T07:00:00+00:00')).toBe('2026-12-07')
+  })
+
+  it('formats full and short dates', () => {
+    expect(formatFullDate('2026-12-08')).toBe('8 dic 2026')
+    expect(formatShortDate('2026-12-15', '2026-12-10')).toBe('15 dic')
+    expect(formatShortDate('2027-01-02', '2026-12-10')).toBe('2 ene 2027')
+  })
+
+  it('says how long ago', () => {
+    expect(formatDaysAgo('2026-12-15', '2026-12-15')).toBe('hoy')
+    expect(formatDaysAgo('2026-12-14', '2026-12-15')).toBe('ayer')
+    expect(formatDaysAgo('2026-12-12', '2026-12-15')).toBe('hace 3 días')
+    expect(formatDaysAgo('2026-12-01', '2026-12-15')).toBe('1 dic')
   })
 })

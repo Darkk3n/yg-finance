@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { UserRound } from 'lucide-react'
 import { useState } from 'react'
 
 import { NetworkError } from '../../api/client'
 import { logOut } from '../../api/session'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { ListRow, ListSection } from '../../components/List'
 import { Screen } from '../../components/Screen'
 import { es } from '../../i18n/es'
 import { notify } from '../../lib/notify'
@@ -29,6 +31,10 @@ const MoreScreen = () => {
   return (
     <Screen title={es.nav.more}>
       <p className="text-ink-muted">{es.placeholder.comingInStep(3)}</p>
+
+      <ListSection title={es.more.account}>
+        <ListRow icon={UserRound} title={es.account.title} to="/account" />
+      </ListSection>
 
       {/* UI_DESIGN §4.11: a separate card with a centered red button, confirmed first. */}
       <div className="overflow-hidden rounded-card bg-surface">

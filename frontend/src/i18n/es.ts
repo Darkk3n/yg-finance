@@ -20,6 +20,7 @@ export const es = {
     cancel: 'Cancelar',
     retry: 'Reintentar',
     understood: 'Entendido',
+    delete: 'Eliminar',
     loadError: 'No se pudo cargar',
     back: (to: string) => `‹ ${to}`,
     dismiss: 'Cerrar aviso',
@@ -28,6 +29,7 @@ export const es = {
   dates: {
     today: 'Hoy',
     yesterday: 'Ayer',
+    daysAgo: (n: number) => `hace ${n} días`,
     monthsShort: [
       'ene',
       'feb',
@@ -128,6 +130,7 @@ export const es = {
     nameRequired: 'Escribe un nombre',
     emailRequired: 'Escribe tu correo',
     codeRequired: 'Escribe un código',
+    deviceNameRequired: 'Escribe un nombre para la llave de acceso',
     codeLength: (n: number) => `Escribe los ${n} caracteres del código`,
     tooLong: (max: number) => `Usa máximo ${max} caracteres`,
   },
@@ -155,10 +158,61 @@ export const es = {
           : `Te quedan ${n} códigos`,
   },
 
+  more: {
+    account: 'Cuenta',
+  },
+
   account: {
+    title: 'Mi cuenta',
     logOut: 'Cerrar sesión',
     loggingOut: 'Cerrando sesión…',
     logOutConfirm: '¿Cerrar sesión en este dispositivo?',
+    changeName: 'Cambiar nombre',
+    name: 'Nombre',
+    nameSaved: 'Nombre guardado',
+    passkeys: {
+      title: 'Llaves de acceso',
+      caption:
+        'Entras con Face ID o Touch ID, sin contraseña. Puedes tener una en cada dispositivo.',
+      // A passkey without a device label (the browser didn't tell us the device).
+      unnamed: 'Llave de acceso',
+      thisDevice: 'Este dispositivo',
+      added: (date: string) => `Agregada ${date}`,
+      used: (when: string) => `usada ${when}`,
+      add: 'Agregar llave de acceso en este dispositivo',
+      adding: 'Agregando llave de acceso…',
+      addedToast: 'Llave de acceso agregada',
+      alreadyOnDevice: 'Este dispositivo ya tiene una de tus llaves de acceso.',
+      addFailed: 'No se pudo agregar la llave de acceso. Intenta de nuevo.',
+      renamed: 'Llave de acceso guardada',
+      delete: 'Eliminar llave de acceso',
+      deleteConfirm: (name: string) => `¿Eliminar «${name}»?`,
+      deleteMessage: 'Ya no podrás entrar con ella. Puedes volver a agregarla después.',
+      deleting: 'Eliminando…',
+      deleted: 'Llave de acceso eliminada',
+      lastTitle: 'No se puede eliminar',
+      lastMessage: 'Necesitas al menos una llave de acceso para entrar.',
+    },
+    recovery: {
+      title: 'Recuperación',
+      caption: 'Úsalos si pierdes todos tus dispositivos.',
+      row: 'Códigos de recuperación',
+      available: (n: number) => `${n} de 10 disponibles`,
+      explanation:
+        'Si pierdes todos tus dispositivos, entras con uno de estos códigos y registras una llave de acceso nueva. Cada código sirve una sola vez. Si los perdiste o crees que alguien más los vio, genera códigos nuevos.',
+      generate: 'Generar códigos nuevos',
+      generateConfirm: '¿Generar códigos nuevos?',
+      generateMessage: 'Los códigos anteriores dejarán de funcionar.',
+      generateAction: 'Generar',
+      generating: 'Generando códigos…',
+    },
+    household: {
+      title: (name: string) => `Hogar · ${name}`,
+      titleLoading: 'Hogar',
+      you: 'Tú',
+      invitePending: (date: string) => `Invitación pendiente · vence el ${date}`,
+      inviteExpired: 'Invitación vencida',
+    },
   },
 
   // API error codes and failures without a field (UI_DESIGN §5).

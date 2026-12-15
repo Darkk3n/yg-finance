@@ -118,3 +118,34 @@ export function formatMonthTitle(isoMonth: string): string {
   const [year, month] = isoMonth.split('-').map(Number)
   return capitalize(`${monthLong(month ?? 0)} ${year}`)
 }
+
+// ---- Timestamps -------------------------------------------------------------
+// Audit times (created_at, last_used_at, expires_at) are ISO timestamps; the UI shows them as
+// the calendar day they fall on in the household time zone.
+
+/** The household-time-zone day of a timestamp, as "YYYY-MM-DD". */
+export function householdDate(timestamp: string): string {
+  return todayIsoDate(new Date(timestamp))
+}
+
+/** "8 dic 2026": always with the year. */
+export function formatFullDate(isoDate: string): string {
+  const date = parseIsoDate(isoDate)
+  return `${date.day} ${monthShort(date.month)} ${date.year}`
+}
+
+/** "15 dic", or "15 dic 2027" for another year. Never "Hoy" / "Ayer". */
+export function formatShortDate(isoDate: string, todayIso: string = todayIsoDate()): string {
+  const date = parseIsoDate(isoDate)
+  const base = `${date.day} ${monthShort(date.month)}`
+  return date.year === parseIsoDate(todayIso).year ? base : `${base} ${date.year}`
+}
+
+/** How long ago, in lowercase for the middle of a sentence: "hoy", "ayer", "hace 3 días", "5 dic". */
+export function formatDaysAgo(isoDate: string, todayIso: string = todayIsoDate()): string {
+  const diff = daysBetween(parseIsoDate(isoDate), parseIsoDate(todayIso))
+  if (diff <= 0) return es.dates.today.toLowerCase()
+  if (diff === 1) return es.dates.yesterday.toLowerCase()
+  if (diff < 7) return es.dates.daysAgo(diff)
+  return formatShortDate(isoDate, todayIso)
+}
