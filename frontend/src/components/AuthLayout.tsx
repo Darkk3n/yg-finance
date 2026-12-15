@@ -7,7 +7,7 @@ interface AuthLayoutProps {
   title: string
   children: ReactNode
   /** The primary button and links, pinned to the bottom on the phone (thumb reach). */
-  actions: ReactNode
+  actions?: ReactNode
 }
 
 /**
@@ -23,7 +23,7 @@ export function AuthLayout({ title, children, actions }: AuthLayoutProps) {
     <main className="flex min-h-dvh flex-col bg-canvas tablet:items-center tablet:justify-center tablet:p-6">
       <div className="flex flex-1 flex-col gap-6 px-6 pt-[calc(72px+env(safe-area-inset-top))] pb-[calc(48px+env(safe-area-inset-bottom))] tablet:min-h-[520px] tablet:w-[400px] tablet:flex-none tablet:rounded-sheet tablet:bg-surface tablet:px-8 tablet:pt-10 tablet:pb-8">
         {children}
-        <div className="mt-auto flex flex-col gap-2">{actions}</div>
+        {actions ? <div className="mt-auto flex flex-col gap-2">{actions}</div> : null}
       </div>
     </main>
   )

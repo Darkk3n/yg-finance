@@ -74,6 +74,61 @@ export const es = {
     failed: 'No se pudo entrar. Intenta de nuevo.',
   },
 
+  invite: {
+    title: 'Aceptar invitación',
+    heading: 'Te invitaron a Finanzas YG',
+    // "Hogar <b>Casa</b>. Crea tu llave…": split around the household name, which is bold.
+    introBefore: 'Hogar ',
+    introAfter: '. Crea tu llave de acceso para entrar con Face ID, sin contraseña.',
+    name: 'Tu nombre',
+    namePlaceholder: 'Cómo te verá la otra persona',
+    email: 'Correo',
+    create: 'Crear llave de acceso',
+    creating: 'Creando llave de acceso…',
+    codesNext: 'Después te daremos 10 códigos de recuperación para guardar.',
+    invalid: 'Esta invitación ya no es válida. Pide una nueva.',
+    passkeyFailed: 'No se pudo crear la llave de acceso. Intenta de nuevo.',
+  },
+
+  recoveryCodes: {
+    title: 'Códigos de recuperación',
+    caption:
+      'Si pierdes todos tus dispositivos, entras con uno de estos códigos y registras una llave de acceso nueva. Cada código sirve una sola vez.',
+    warning: 'Solo los verás esta vez. Guárdalos en tu gestor de contraseñas o en un lugar seguro.',
+    generating: 'Generando códigos…',
+    copy: 'Copiar',
+    copied: 'Códigos copiados',
+    share: 'Compartir…',
+    shareTitle: 'Códigos de recuperación · Finanzas YG',
+    saved: 'Ya los guardé',
+    done: 'Listo',
+    leaveTitle: '¿Ya guardaste tus códigos?',
+    leaveMessage: 'No podrás volver a verlos.',
+    leave: 'Salir',
+    stay: 'Ver los códigos',
+    // Registration worked but the codes couldn't be created (e.g. the 5-minute check expired).
+    failedLater: 'No se pudieron generar tus códigos. Genéralos después en Mi cuenta.',
+    continue: 'Continuar',
+  },
+
+  install: {
+    title: 'Agrégala a tu pantalla de inicio',
+    caption:
+      'Así se abre como una app, a pantalla completa. Al abrirla desde el ícono, entra una vez con tu llave de acceso.',
+    // Each step: text before, bold part, text after.
+    steps: [
+      ['Toca ', 'Compartir', ' en la barra de Safari'],
+      ['Elige ', 'Agregar a inicio', ''],
+      ['Toca ', 'Agregar', ''],
+    ],
+    notNow: 'Ahora no',
+  },
+
+  validation: {
+    nameRequired: 'Escribe un nombre',
+    tooLong: (max: number) => `Usa máximo ${max} caracteres`,
+  },
+
   recover: {
     title: 'Recuperar acceso',
   },

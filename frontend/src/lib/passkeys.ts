@@ -2,6 +2,8 @@
 // as plain JSON objects; these helpers hand them to the browser and return the JSON to send back.
 import {
   startAuthentication,
+  startRegistration,
+  type PublicKeyCredentialCreationOptionsJSON,
   type PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser'
 
@@ -11,6 +13,14 @@ type Json = Record<string, unknown>
 export async function getPasskeyCredential(options: Json): Promise<Json> {
   const credential = await startAuthentication({
     optionsJSON: options as unknown as PublicKeyCredentialRequestOptionsJSON,
+  })
+  return credential as unknown as Json
+}
+
+/** Create a new passkey on this device (registration, recovery, adding a device). */
+export async function createPasskeyCredential(options: Json): Promise<Json> {
+  const credential = await startRegistration({
+    optionsJSON: options as unknown as PublicKeyCredentialCreationOptionsJSON,
   })
   return credential as unknown as Json
 }

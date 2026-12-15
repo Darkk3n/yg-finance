@@ -9,6 +9,8 @@ interface ConfirmDialogProps {
   title: string
   message?: string
   confirmLabel: string
+  /** Defaults to "Cancelar". */
+  cancelLabel?: string
   /** Red text for destructive actions (never a filled red button, UI_DESIGN §5). */
   destructive?: boolean
   onConfirm: () => void
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
+  cancelLabel = es.common.cancel,
   destructive = false,
   onConfirm,
   busy = false,
@@ -62,7 +65,7 @@ export function ConfirmDialog({
             {busy && busyLabel ? busyLabel : confirmLabel}
           </button>
           <AlertDialog.Cancel disabled={busy} className={`${rowClass} text-accent`}>
-            {es.common.cancel}
+            {cancelLabel}
           </AlertDialog.Cancel>
         </AlertDialog.Content>
       </AlertDialog.Portal>
