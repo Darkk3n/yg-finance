@@ -41,15 +41,21 @@ async def create_challenge(
 ) -> ChallengeRead:
     # `isinstance` tells which member of the union Pydantic picked (by `purpose`).
     if isinstance(body, RegisterChallengeCreate):
-        if body.is_recovery:
-            await rate_limits.check_and_record(db, AuthAction.RECOVERY, ip)
-            # The model validator guarantees both are set; `assert` tells the type checker.
-            assert body.email is not None and body.recovery_code is not None
-            options = await auth.start_recovery(db, body.email, body.recovery_code)
-        else:
-            await rate_limits.check_and_record(db, AuthAction.REGISTER, ip)
-            assert body.invite_token is not None
-            options = await auth.start_invite_registration(db, body.invite_token)
+        # `match` on a string works like a C# `switch` statement (no fall-through).
+        match body.flow:
+            case "invite":
+                await rate_limits.check_and_record(db, AuthAction.REGISTER, ip)
+                # The model validator guarantees it is set; `assert` tells the type checker.
+                assert body.invite_token is not None
+                options = await auth.start_invite_registration(db, body.invite_token)
+            case "recovery":
+                await rate_limits.check_and_record(db, AuthAction.RECOVERY, ip)
+                assert body.email is not None and body.recovery_code is not None
+                options = await auth.start_recovery(db, body.email, body.recovery_code)
+            case "add_passkey":  # one more passkey for the signed-in user
+                if active is None:
+                    raise ApiError(401, "not_authenticated")
+                options = await auth.start_add_passkey(db, active.user)
     elif isinstance(body, LoginChallengeCreate):
         await rate_limits.check_and_record(db, AuthAction.LOGIN, ip)
         options = await auth.start_login(db)

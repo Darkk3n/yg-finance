@@ -117,6 +117,11 @@ class Session(Base):
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
     token_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    # The passkey this session signed in with: Mi cuenta tags it "Este dispositivo". NULL once
+    # that passkey is deleted (the session itself stays valid).
+    passkey_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("passkeys.id", ondelete="SET NULL"), index=True
+    )
     user_agent: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_seen_at: Mapped[datetime] = mapped_column(

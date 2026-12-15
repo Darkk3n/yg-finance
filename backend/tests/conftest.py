@@ -11,6 +11,8 @@ from app.config import get_settings
 from app.db import get_session
 from app.main import app
 from app.services import invites
+from tests.auth_helpers import register
+from tests.fake_authenticator import FakeAuthenticator
 
 
 @pytest.fixture
@@ -69,3 +71,12 @@ async def invite_token(db_session: AsyncSession) -> str:
     household = await invites.create_household(db_session, "Casa")
     created = await invites.create_invite(db_session, household.id, "ana@example.com")
     return created.token
+
+
+@pytest.fixture
+async def ana(api_client: AsyncClient, invite_token: str) -> FakeAuthenticator:
+    """Ana registered with her iPhone; `api_client` holds her session."""
+    authenticator = FakeAuthenticator()
+    response = await register(api_client, authenticator, invite_token)
+    assert response.status_code == 201, response.text
+    return authenticator

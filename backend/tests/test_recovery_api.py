@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import SESSION_COOKIE_NAME
 from app.models import Passkey, RecoveryCode, Session
-from tests.auth_helpers import get_options, register
+from tests.auth_helpers import get_options
 from tests.fake_authenticator import FakeAuthenticator
 
 
@@ -35,15 +35,6 @@ async def make_session_check_stale(db_session: AsyncSession) -> None:
     assert session is not None
     session.reauthenticated_at = datetime.now(UTC) - timedelta(minutes=6)
     await db_session.flush()
-
-
-@pytest.fixture
-async def ana(api_client: AsyncClient, invite_token: str) -> FakeAuthenticator:
-    """Ana registered with her iPhone; `api_client` holds her session."""
-    authenticator = FakeAuthenticator()
-    response = await register(api_client, authenticator, invite_token)
-    assert response.status_code == 201, response.text
-    return authenticator
 
 
 # --- New recovery codes -------------------------------------------------------------------
@@ -224,7 +215,7 @@ async def test_code_is_kept_when_the_passkey_fails(
     assert count.json() == {"remaining": 10}
 
 
-async def test_register_challenge_needs_invite_or_email_and_code(
+async def test_register_challenge_takes_only_one_way_to_register(
     api_client: AsyncClient, invite_token: str
 ) -> None:
     response = await api_client.post(

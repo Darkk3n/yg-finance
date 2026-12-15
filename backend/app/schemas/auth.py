@@ -34,9 +34,13 @@ class InviteRead(BaseModel):
 # `purpose` first and then validates the rest against the matching class.
 
 
+# The three ways to register a passkey; `RegisterChallengeCreate.flow` says which one was sent.
+RegisterFlow = Literal["invite", "recovery", "add_passkey"]
+
+
 class RegisterChallengeCreate(RequestModel):
-    """Register a passkey with an invite (`invite_token`) or a recovery code (`email` +
-    `recovery_code`)."""
+    """Register a passkey with an invite (`invite_token`), with a recovery code (`email` +
+    `recovery_code`), or, with none of them, as one more passkey of the signed-in user."""
 
     purpose: Literal["register"]
     invite_token: InviteToken | None = None
@@ -47,18 +51,24 @@ class RegisterChallengeCreate(RequestModel):
     # A ValueError raised here becomes a 422 `validation_error` with code "value_error".
     @model_validator(mode="after")
     def check_one_way_to_register(self) -> Self:
-        with_invite = self.invite_token is not None
-        with_code = self.email is not None and self.recovery_code is not None
-        any_code_field = self.email is not None or self.recovery_code is not None
-        if with_invite and not any_code_field:
+        has_invite = self.invite_token is not None
+        has_email = self.email is not None
+        has_code = self.recovery_code is not None
+        if has_invite and not has_email and not has_code:
             return self
-        if with_code and not with_invite:
+        if has_email and has_code and not has_invite:
             return self
-        raise ValueError("send invite_token, or email and recovery_code")
+        if not has_invite and not has_email and not has_code:
+            return self
+        raise ValueError("send invite_token, or email and recovery_code, or none of them")
 
     @property
-    def is_recovery(self) -> bool:
-        return self.invite_token is None
+    def flow(self) -> RegisterFlow:
+        if self.invite_token is not None:
+            return "invite"
+        if self.email is not None:
+            return "recovery"
+        return "add_passkey"
 
 
 class LoginChallengeCreate(RequestModel):

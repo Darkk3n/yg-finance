@@ -1,5 +1,6 @@
 """Passkey flows: register with an invite, log in, log out, recover access with a recovery code,
-re-authenticate, and generate new recovery codes (API.md §4 auth flows).
+add a passkey while signed in, re-authenticate, and generate new recovery codes (API.md §4 auth
+flows).
 
 Each flow has two requests. Step 1 stores a random challenge and returns WebAuthn options;
 step 2 receives the browser's signed answer, finds the stored challenge, verifies the answer and
@@ -56,6 +57,27 @@ def _passkey_invalid() -> ApiError:
     # One code for every failure (unknown challenge, wrong signature...): the UI shows a single
     # "try again" message, and details would only help an attacker.
     return ApiError(422, "passkey_invalid")
+
+
+async def _store_passkey(
+    db: AsyncSession,
+    user_id: uuid.UUID,
+    new_passkey: passkeys.NewPasskey,
+    device_label: str | None,
+    now: datetime,
+) -> Passkey:
+    passkey = Passkey(
+        user_id=user_id,
+        credential_id=new_passkey.credential_id,
+        public_key=new_passkey.public_key,
+        sign_count=new_passkey.sign_count,
+        transports=new_passkey.transports,
+        device_label=device_label,
+        last_used_at=now,
+    )
+    db.add(passkey)
+    await db.flush()  # sends the INSERT, so the database-generated `passkey.id` is known
+    return passkey
 
 
 # --- Invites ------------------------------------------------------------------------------
@@ -129,6 +151,17 @@ async def start_recovery(db: AsyncSession, email: str, recovery_code: str) -> di
     )
 
 
+async def start_add_passkey(db: AsyncSession, user: User) -> dict[str, Any]:
+    """Register one more passkey for the signed-in user (e.g. on a new device)."""
+    challenge = await _store_challenge(db, ChallengePurpose.REGISTER, user_id=user.id)
+    return passkeys.registration_options(
+        challenge=challenge,
+        user_handle=user.id,  # the same handle as their other passkeys
+        user_name=user.email,
+        exclude_credential_ids=await _credential_ids(db, user.id),
+    )
+
+
 async def start_reauth(db: AsyncSession, user: User) -> dict[str, Any]:
     challenge = await _store_challenge(db, ChallengePurpose.REAUTH, user_id=user.id)
     return passkeys.authentication_options(
@@ -197,20 +230,10 @@ async def register_with_invite(
     )
     db.add(user)
     await db.flush()  # the user row must exist before rows that reference it
-    db.add(
-        Passkey(
-            user_id=user.id,
-            credential_id=new_passkey.credential_id,
-            public_key=new_passkey.public_key,
-            sign_count=new_passkey.sign_count,
-            transports=new_passkey.transports,
-            device_label=device_label,
-            last_used_at=now,
-        )
-    )
+    passkey = await _store_passkey(db, user.id, new_passkey, device_label, now)
     invite.used_at = now
     invite.used_by_user_id = user.id
-    created = await sessions.create_session(db, user.id, user_agent)
+    created = await sessions.create_session(db, user.id, user_agent, passkey_id=passkey.id)
     await db.commit()  # user, passkey, invite and session together, or nothing
     return SignedIn(user=user, token=created.token)
 
@@ -239,7 +262,7 @@ async def log_in(
     passkey.sign_count = new_sign_count
     passkey.last_used_at = _now()
     user = await db.get_one(User, passkey.user_id)
-    created = await sessions.create_session(db, user.id, user_agent)
+    created = await sessions.create_session(db, user.id, user_agent, passkey_id=passkey.id)
     await db.commit()
     return SignedIn(user=user, token=created.token)
 
@@ -265,25 +288,40 @@ async def recover(
         raise _passkey_invalid() from error
 
     now = _now()
-    db.add(
-        Passkey(
-            user_id=match.user.id,
-            credential_id=new_passkey.credential_id,
-            public_key=new_passkey.public_key,
-            sign_count=new_passkey.sign_count,
-            transports=new_passkey.transports,
-            device_label=device_label,
-            last_used_at=now,
-        )
-    )
+    passkey = await _store_passkey(db, match.user.id, new_passkey, device_label, now)
     await recovery_codes.mark_used(db, match.code, now)
-    created = await sessions.create_session(db, match.user.id, user_agent)
+    created = await sessions.create_session(db, match.user.id, user_agent, passkey_id=passkey.id)
     remaining = await recovery_codes.count_remaining(db, match.user.id)
     await db.commit()  # passkey, used code and session together, or nothing
     return Recovered(
         signed_in=SignedIn(user=match.user, token=created.token),
         recovery_codes_remaining=remaining,
     )
+
+
+async def add_passkey(
+    db: AsyncSession,
+    session: Session,
+    *,
+    device_label: str | None,
+    credential: dict[str, Any],
+) -> Passkey:
+    """Store one more passkey for the signed-in user (the answer to `start_add_passkey`)."""
+    challenge = await _use_challenge(db, credential, ChallengePurpose.REGISTER)
+    # Only a challenge issued to this user while signed in: not an invite's, not another user's.
+    if challenge.user_id != session.user_id or challenge.invite_id is not None:
+        raise _passkey_invalid()
+    try:
+        new_passkey = passkeys.verify_registration(credential, challenge.challenge)
+    except PasskeyError as error:
+        raise _passkey_invalid() from error
+
+    passkey = await _store_passkey(db, session.user_id, new_passkey, device_label, _now())
+    # It was created on the device this session runs on (which may have signed in with another
+    # device's passkey, e.g. the phone through a QR code): it is now "Este dispositivo".
+    session.passkey_id = passkey.id
+    await db.commit()
+    return passkey
 
 
 async def reauthenticate(db: AsyncSession, session: Session, credential: dict[str, Any]) -> None:

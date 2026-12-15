@@ -15,7 +15,7 @@
 - **Plural, kebab-case, English nouns:** `/api/expenses`, `/api/installment-plans`, `/api/payment-methods`, `/api/fuel-logs`.
 - **Item:** `/api/<collection>/{id}`; ids are UUID strings.
 - **Sub-resources** only one level deep, for things that belong to one parent and have no meaning alone: `/api/installment-plans/{id}/payoff`, `/api/incomes/{id}/amount-changes`.
-- **The signed-in user** is `/api/me` (and `/api/me/passkeys`, `/api/me/recovery-codes`), never `/api/users/{id}` with the caller's own id.
+- **The signed-in user** is `/api/me` (and `/api/me/passkeys`, `/api/me/recovery-codes`), never `/api/users/{id}` with the caller's own id. Likewise **their household** is `/api/household` (singular, no id: a user belongs to exactly one).
 - **Query parameters:** `snake_case`. Filters by name (`?group=cash`, `?payment_method_id=…`); months as `YYYY-MM` (`?from=2026-12&to=2027-06`); a quincena as `period_month=2026-12&period_half=1`.
 
 ## 3. Methods and status codes
@@ -29,7 +29,7 @@
 | `PUT` sub-resource | Set a singleton sub-resource (create or replace), idempotent | `200` | The parent resource, updated |
 | `DELETE` | Delete (soft delete, DATA_MODEL §2) or remove a sub-resource | `204` | None |
 
-- **`PATCH`, not `PUT`, for edits:** forms send only what changed. The Pydantic update model has every field optional, and the handler applies only fields that were actually sent (`model.model_dump(exclude_unset=True)`).
+- **`PATCH`, not `PUT`, for edits:** forms send only what changed. The Pydantic update model (base `UpdateModel` in `app/schemas/common.py`) has every field optional, and the handler applies only fields that were actually sent (`model.model_dump(exclude_unset=True)`). An explicit `null` is a `422` (`value_error`) unless that field can really be cleared. `PATCH` with `{}` changes nothing and returns the resource.
 - **Lists always use the `{"items": [...]}` envelope**, even when small, so pagination can be added without breaking the shape.
 - **Pagination** (only where lists grow without bound, e.g. a card's expense history): cursor based, `?limit=50&cursor=<opaque>`, response `{"items": [...], "next_cursor": "..." | null}`.
 - A deleted (soft-deleted) resource answers `404` afterwards.
@@ -50,8 +50,11 @@ Every action of the UI maps onto a resource change:
 | Historial of an item | `GET /api/incomes/{id}/history` | Earlier rows linked by `replaces_id`. |
 | Reorder categories | `PUT /api/categories/order` `{"ids": ["…", "…"]}` | The order is a resource of its own. |
 | Rename / delete category | `PATCH` / `DELETE /api/categories/{id}` | Delete is blocked while a fund or budget uses it: `409 category_in_use`. |
-| Change my name | `PATCH /api/me` `{"display_name": "…"}` | |
-| Rename / delete a llave de acceso | `PATCH` / `DELETE /api/me/passkeys/{id}` | Deleting the last one: `409 last_passkey`. |
+| Who is signed in | `GET /api/me` → `{"id", "display_name", "email"}` | The frontend calls it at startup; `401` means show Entrar. |
+| Change my name | `PATCH /api/me` `{"display_name": "…"}` | The email can't change (it is the passkeys' user name). |
+| List my llaves de acceso | `GET /api/me/passkeys` → `{"items": [{"id", "device_label", "created_at", "last_used_at", "is_current"}]}` | `is_current`: the passkey this session signed in with ("Este dispositivo"); after adding one on this device, the new one. |
+| Rename / delete a llave de acceso | `PATCH /api/me/passkeys/{id}` `{"device_label": "…"}` / `DELETE` | Deleting the last one: `409 last_passkey`. Sessions that signed in with a deleted passkey stay valid. Another user's passkey: `404`. |
+| Mi cuenta › Hogar | `GET /api/household` → `{"id", "name", "members": [{"id", "display_name", "email"}], "pending_invites": [{"email", "expires_at"}]}` | `pending_invites`: unused invites (expired ones included, the UI shows "Invitación vencida"), only the newest per email, none for an email that already registered. Read-only: invites are created by the CLI. |
 | Generate new recovery codes | `POST /api/me/recovery-codes` → `201` `{"codes": ["abcd-2345", …]}` | Needs a passkey check in the last 5 minutes (sign-in or `reauth`; else `403 reauth_required`), used up by this call; replaces the old set; the response is the only time the codes are returned. `GET` returns only the count left: `{"remaining": 9}`. |
 
 **Auth flows** (two steps each, because WebAuthn needs a server challenge first):
@@ -62,12 +65,12 @@ Every action of the UI maps onto a resource change:
 | Register with an invite | `POST /api/auth/challenges` `{"purpose": "register", "invite_token": "…"}` → WebAuthn options | `POST /api/users` `{"invite_token", "display_name", "device_label"?, "credential"}` → `201` with the user, session cookie set |
 | Log in | `POST /api/auth/challenges` `{"purpose": "login"}` | `POST /api/sessions` `{"credential"}` → `201` with the user, session cookie set |
 | Log out | — | `DELETE /api/sessions/current` → `204`, cookie cleared |
-| Add a llave de acceso | `POST /api/auth/challenges` `{"purpose": "register"}` (signed in) | `POST /api/me/passkeys` `{"credential", "device_label"}` → `201` |
+| Add a llave de acceso | `POST /api/auth/challenges` `{"purpose": "register"}` (signed in, no other fields) | `POST /api/me/passkeys` `{"credential", "device_label"?}` → `201` with the passkey |
 | Recover access | `POST /api/auth/challenges` `{"purpose": "register", "email", "recovery_code"}` | `POST /api/recoveries` `{"email", "recovery_code", "device_label"?, "credential"}` → `201` with the user plus `recovery_codes_remaining`, session cookie set |
 | Re-authenticate | `POST /api/auth/challenges` `{"purpose": "reauth"}` (signed in) | `POST /api/auth/reauth` `{"credential"}` → `204`; the proof (`sessions.reauthenticated_at`) lasts 5 minutes |
 
 - `POST /api/auth/challenges` answers `201` with `{"options": {...}}`: the WebAuthn options JSON for `@simplewebauthn/browser` (`startRegistration` / `startAuthentication`). `credential` in step 2 is the JSON those functions return.
-- A `register` challenge takes either `invite_token` or `email` + `recovery_code` (anything else is a `422 validation_error`).
+- A `register` challenge takes `invite_token`, or `email` + `recovery_code`, or none of them (one more passkey for the signed-in user; `401` without a session). Any other mix is a `422 validation_error`.
 - The "user" returned by `POST /api/users` and `POST /api/sessions` is `{"id", "display_name", "email"}`.
 - `device_label` ("iPhone", "Mac") is detected by the frontend (it can tell an iPad from a Mac, the server can't); optional, 40 characters max.
 - Each challenge is valid for one attempt within 5 minutes. Any failure in step 2 (unknown, used or expired challenge, wrong origin, bad signature, unknown passkey) is one code, `422 passkey_invalid`, shown as the generic "try again" toast.

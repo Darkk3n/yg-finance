@@ -42,11 +42,15 @@ async def create_session(
     user_id: uuid.UUID,
     user_agent: str | None = None,
     now: datetime | None = None,
+    *,
+    passkey_id: uuid.UUID | None = None,
 ) -> CreatedSession:
+    """`passkey_id`: the passkey the user just signed in with (keyword-only, after the `*`)."""
     now = now or _now()
     token = new_session_token()
     session = Session(
         user_id=user_id,
+        passkey_id=passkey_id,
         token_hash=hash_session_token(token),
         user_agent=user_agent[:MAX_USER_AGENT_LENGTH] if user_agent else None,
         last_seen_at=now,
