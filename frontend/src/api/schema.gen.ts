@@ -347,10 +347,110 @@ export interface paths {
         patch: operations["update_category_api_categories__category_id__patch"];
         trace?: never;
     };
+    "/api/incomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Incomes
+         * @description Every income (its newest row), ended ones included (`is_ended`), by name.
+         */
+        get: operations["list_incomes_api_incomes_get"];
+        put?: never;
+        /** Create Income */
+        post: operations["create_income_api_incomes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incomes/{income_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Income */
+        get: operations["read_income_api_incomes__income_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Income
+         * @description For an income entered by mistake: deletes it with its history.
+         */
+        delete: operations["delete_income_api_incomes__income_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Income
+         * @description Edit an income. `amount` here is a correction in place ("Corregir").
+         */
+        patch: operations["update_income_api_incomes__income_id__patch"];
+        trace?: never;
+    };
+    "/api/incomes/{income_id}/amount-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Amount
+         * @description The amount changes from `effective_month` on; the old amount stays in the history.
+         *     Returns the new row (the income from now on).
+         */
+        post: operations["change_amount_api_incomes__income_id__amount_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incomes/{income_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Income History
+         * @description Earlier amounts of this income, newest first.
+         */
+        get: operations["income_history_api_incomes__income_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AmountChangeCreate
+         * @description POST /api/incomes/{id}/amount-changes: "¿Cambió el monto?" → "Cambiar desde <mes>".
+         */
+        AmountChangeCreate: {
+            /** Amount */
+            amount: number | string;
+            /**
+             * Effective Month
+             * @example 2027-01
+             */
+            effective_month: string;
+        };
         /**
          * CategoryCreate
          * @description POST /api/categories. The new category goes to the end of the list.
@@ -445,6 +545,97 @@ export interface components {
             members: components["schemas"]["MemberRead"][];
             /** Pending Invites */
             pending_invites: components["schemas"]["PendingInviteRead"][];
+        };
+        /**
+         * IncomeCreate
+         * @description POST /api/incomes.
+         *
+         *     `pay_half` is needed for `monthly` and `one_time` and ignored for `every_pay_period`;
+         *     `end_month` is ignored for `one_time` (a single month). The service applies these rules,
+         *     because a PATCH must follow them too.
+         */
+        IncomeCreate: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            recurrence: components["schemas"]["RecurrenceKind"];
+            /** Pay Half */
+            pay_half?: (1 | 2) | null;
+            /**
+             * Start Month
+             * @example 2027-01
+             */
+            start_month: string;
+            /** End Month */
+            end_month?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** IncomeList */
+        IncomeList: {
+            /** Items */
+            items: components["schemas"]["IncomeRead"][];
+        };
+        /** IncomeRead */
+        IncomeRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            recurrence: components["schemas"]["RecurrenceKind"];
+            /** Pay Half */
+            pay_half: (1 | 2) | null;
+            /**
+             * Start Month
+             * @example 2027-01
+             */
+            start_month: string;
+            /** End Month */
+            end_month: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Replaces Id */
+            replaces_id: string | null;
+            /** Is Ended */
+            is_ended: boolean;
+        };
+        /**
+         * IncomeUpdate
+         * @description PATCH /api/incomes/{id}. Sending `amount` is "Corregir": a fix in place, with no history.
+         *     A real change of amount is `POST /api/incomes/{id}/amount-changes`.
+         */
+        IncomeUpdate: {
+            /** User Id */
+            user_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Amount */
+            amount?: number | string | null;
+            recurrence?: components["schemas"]["RecurrenceKind"] | null;
+            /** Pay Half */
+            pay_half?: (1 | 2) | null;
+            /** Start Month */
+            start_month?: string | null;
+            /** End Month */
+            end_month?: string | null;
+            /** Notes */
+            notes?: string | null;
         };
         /** InviteRead */
         InviteRead: {
@@ -680,6 +871,12 @@ export interface components {
             /** Recovery Codes Remaining */
             recovery_codes_remaining: number;
         };
+        /**
+         * RecurrenceKind
+         * @description Postgres enum `recurrence_kind` (DATA_MODEL §3).
+         * @enum {string}
+         */
+        RecurrenceKind: "every_pay_period" | "monthly" | "one_time";
         /**
          * RegisterChallengeCreate
          * @description Register a passkey with an invite (`invite_token`), with a recovery code (`email` +
@@ -2073,6 +2270,364 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_incomes_api_incomes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_income_api_incomes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncomeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_income_api_incomes__income_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                income_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_income_api_incomes__income_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                income_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_income_api_incomes__income_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                income_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IncomeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_amount_api_incomes__income_id__amount_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                income_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmountChangeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    income_history_api_incomes__income_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                income_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -27,12 +27,22 @@ class ApiError(Exception):
         *,
         details: dict[str, Any] | None = None,
         field: str | None = None,
+        fields: list[FieldError] | None = None,
     ) -> None:
         super().__init__(code)
         self.status_code = status_code
         self.code = code
         self.details = details
         self.field = field
+        self.fields = fields
+
+    # A `@classmethod` gets the class as `cls` instead of an instance: here, a named constructor
+    # (≈ a static factory method in C#).
+    @classmethod
+    def invalid_field(cls, field: str, code: str) -> ApiError:
+        """A 422 `validation_error` found by a service rather than by Pydantic (a rule that needs
+        the stored row or the database), in the same shape: `fields: [{field, code}]`."""
+        return cls(422, "validation_error", fields=[FieldError(field=field, code=code)])
 
 
 class FieldError(BaseModel):
@@ -68,7 +78,7 @@ def _json(status_code: int, body: BaseModel, headers: dict[str, str] | None = No
 
 async def _api_error_handler(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ApiError)
-    body = ErrorResponse(code=exc.code, field=exc.field, details=exc.details)
+    body = ErrorResponse(code=exc.code, field=exc.field, details=exc.details, fields=exc.fields)
     return _json(exc.status_code, body)
 
 

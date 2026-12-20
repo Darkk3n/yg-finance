@@ -47,9 +47,11 @@ Every action of the UI maps onto a resource change:
 | Archivar / reactivar tarjeta | `PATCH /api/payment-methods/{id}` `{"is_active": false \| true}` | Archiving is blocked while the card still charges something: `409 payment_method_in_use`. |
 | Tarjetas | `GET /api/payment-methods` → `{"items": [{"id", "name", "kind", "pay_half", "statement_cut_day", "due_day", "is_active", "can_delete"}]}` | Archived cards included; ordered by `pay_half`, then name ignoring case. `POST` needs every field except `is_active` / `can_delete`. A name used by another card of the household, ignoring case: `409 payment_method_name_taken` with `field: "name"`. |
 | Eliminar tarjeta | `DELETE /api/payment-methods/{id}` | Soft delete, only for a card added by mistake: once anything was recorded on it, `409 payment_method_has_history` (archive it instead). `can_delete` tells the UI whether to offer it. |
-| "¿Cambió el monto?" → Cambiar desde | `POST /api/incomes/{id}/amount-changes` `{"amount": "19500.00", "effective_month": "2027-01"}` | Closes the old row (`end_month`) and creates the new one with `replaces_id`; returns the new row (`201`). Same for `/api/recurring-expenses/{id}/amount-changes` and `/api/budgets/{id}/amount-changes`. |
+| Ingresos | `GET /api/incomes` → `{"items": [{"id", "user_id", "name", "amount", "recurrence", "pay_half", "start_month", "end_month", "notes", "replaces_id", "is_ended"}]}` | The newest row of each income (rows replaced by an amount change are its history, not listed), ended ones included, by name. `is_ended`: `end_month` is before this month in the household's time zone ("Terminados"). `POST` needs `user_id` (someone in the household, else `422` field `user_id` code `not_in_household`), `name`, `amount`, `recurrence`, `start_month`; `pay_half` is required for `monthly` / `one_time` (`422` field `pay_half` code `missing`) and dropped for `every_pay_period`; for `one_time`, `end_month` is set to `start_month`; `end_month` before `start_month` is `422` code `end_before_start`. `PATCH` follows the same rules on the resulting row; `pay_half`, `end_month` and `notes` accept `null` to clear them. |
+| Eliminar ingreso | `DELETE /api/incomes/{id}` | Soft deletes the income with its whole history (an entry made by mistake; to stop an income, set `end_month`). |
+| "¿Cambió el monto?" → Cambiar desde | `POST /api/incomes/{id}/amount-changes` `{"amount": "19500.00", "effective_month": "2027-01"}` | Closes the old row (`end_month` = the month before) and creates the new one with `replaces_id` and the old row's end; returns the new row (`201`). `effective_month` must be after the row's first month and not after its last (`422` field `effective_month` code `out_of_range`; a one-time item can't change). Rows already replaced are read-only: `PATCH`, `DELETE` and `amount-changes` on them answer `409 income_superseded` (same code pattern for recurring expenses). Same for `/api/recurring-expenses/{id}/amount-changes` and `/api/budgets/{id}/amount-changes`. |
 | "¿Cambió el monto?" → Corregir | `PATCH /api/incomes/{id}` `{"amount": "19500.00"}` | A plain correction, in place. |
-| Historial of an item | `GET /api/incomes/{id}/history` | Earlier rows linked by `replaces_id`. |
+| Historial of an item | `GET /api/incomes/{id}/history` | Earlier rows linked by `replaces_id`, newest first, as `{"items": [...]}` of the same shape as the list. |
 | Categorías | `GET /api/categories` → `{"items": [{"id", "name", "covered_by"}]}` | In the household's order (`sort_order`, used by every picker). `covered_by`: the name of the set-aside fund that covers it, or `null`. `POST` `{"name"}` adds one at the end. A name already used, ignoring case: `409 category_name_taken` with `field: "name"`. |
 | Reorder categories | `PUT /api/categories/order` `{"ids": ["…", "…"]}` → the list in the new order | The order is a resource of its own. `ids` must hold every category of the household exactly once; otherwise (e.g. the other person added or deleted one meanwhile) `409 category_order_outdated`, and the UI reloads the list. |
 | Rename / delete category | `PATCH` `{"name"}` / `DELETE /api/categories/{id}` | Delete is a soft delete, blocked while a fund covers it or a budget uses it: `409 category_in_use` with `details` `{"funds": ["Comida y Despensa"], "budgets": 0}`. |
@@ -123,7 +125,7 @@ Every error has the same body:
 |---|---|---|
 | `401` | No valid session | `not_authenticated` |
 | `404` | Not found, deleted, **or in another household** (never reveal that it exists) | `not_found` |
-| `409` | A business rule blocks the change | `payment_method_in_use`, `payment_method_has_history`, `category_in_use`, `category_order_outdated`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
+| `409` | A business rule blocks the change | `payment_method_in_use`, `payment_method_has_history`, `category_in_use`, `category_order_outdated`, `income_superseded`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
 | `403` | Needs a fresh passkey check | `reauth_required` |
 | `410` | Expired invite | `invite_expired` |
 | `422` | Invalid input (shape, lengths, ranges, cross-field rules) | `validation_error`, `odometer_not_increasing`, `invalid_recovery_code`, `invite_invalid`, `passkey_invalid` |
@@ -131,6 +133,7 @@ Every error has the same body:
 | `500` | Unexpected error (logged; never leaks details) | `internal_error` |
 | `503` | Database unreachable | `database_unavailable` |
 
+- Rules a service checks against stored data (e.g. `user_id` not in the household, an amount-change month out of range) answer `422 validation_error` in the same `fields` shape as Pydantic's, with their own field `code` (`not_in_household`, `out_of_range`, `end_before_start`).
 - Name conflicts and other field-level business errors add `"field"` to the body (`{"code": "category_name_taken", "field": "name"}`) so the form can show the message under the field.
 - `403` is used only for `reauth_required` (signed in, but the action needs a fresh passkey check). There are no roles, and other households' data is answered with `404`.
 
