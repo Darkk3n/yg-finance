@@ -1,8 +1,12 @@
 """Building blocks shared by request and response schemas."""
 
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+
+# The name of a card, category, income, recurring expense, installment plan, vehicle, station or
+# household (DATA_MODEL §5 text limits): surrounding spaces removed, then 1 to 40 characters.
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 
 
 class RequestModel(BaseModel):

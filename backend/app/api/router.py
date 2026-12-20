@@ -2,7 +2,18 @@
 
 from fastapi import APIRouter
 
-from app.api import auth, dev, health, household, invites, me, recoveries, sessions, users
+from app.api import (
+    auth,
+    dev,
+    health,
+    household,
+    invites,
+    me,
+    payment_methods,
+    recoveries,
+    sessions,
+    users,
+)
 from app.errors import ErrorResponse
 
 # Declaring 422 here replaces FastAPI's default validation-error schema in OpenAPI with ours
@@ -16,4 +27,5 @@ api_router.include_router(sessions.router)
 api_router.include_router(recoveries.router)
 api_router.include_router(me.router)
 api_router.include_router(household.router)
+api_router.include_router(payment_methods.router)
 api_router.include_router(dev.router)  # answers 404 unless DEV_LOGIN is on

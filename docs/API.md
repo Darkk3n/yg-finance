@@ -45,6 +45,8 @@ Every action of the UI maps onto a resource change:
 | Liquidar a compra a meses | `PUT /api/installment-plans/{id}/payoff` `{"month": "2027-03", "amount": "12450.00"}` | Sets `paid_off_month` + `payoff_amount_override` (DATA_MODEL §5 rules). |
 | Deshacer liquidación | `DELETE /api/installment-plans/{id}/payoff` | Clears `paid_off_month`. |
 | Archivar / reactivar tarjeta | `PATCH /api/payment-methods/{id}` `{"is_active": false \| true}` | Archiving is blocked while the card still charges something: `409 payment_method_in_use`. |
+| Tarjetas | `GET /api/payment-methods` → `{"items": [{"id", "name", "kind", "pay_half", "statement_cut_day", "due_day", "is_active", "can_delete"}]}` | Archived cards included; ordered by `pay_half`, then name ignoring case. `POST` needs every field except `is_active` / `can_delete`. A name used by another card of the household, ignoring case: `409 payment_method_name_taken` with `field: "name"`. |
+| Eliminar tarjeta | `DELETE /api/payment-methods/{id}` | Soft delete, only for a card added by mistake: once anything was recorded on it, `409 payment_method_has_history` (archive it instead). `can_delete` tells the UI whether to offer it. |
 | "¿Cambió el monto?" → Cambiar desde | `POST /api/incomes/{id}/amount-changes` `{"amount": "19500.00", "effective_month": "2027-01"}` | Closes the old row (`end_month`) and creates the new one with `replaces_id`; returns the new row (`201`). Same for `/api/recurring-expenses/{id}/amount-changes` and `/api/budgets/{id}/amount-changes`. |
 | "¿Cambió el monto?" → Corregir | `PATCH /api/incomes/{id}` `{"amount": "19500.00"}` | A plain correction, in place. |
 | Historial of an item | `GET /api/incomes/{id}/history` | Earlier rows linked by `replaces_id`. |
@@ -120,7 +122,7 @@ Every error has the same body:
 |---|---|---|
 | `401` | No valid session | `not_authenticated` |
 | `404` | Not found, deleted, **or in another household** (never reveal that it exists) | `not_found` |
-| `409` | A business rule blocks the change | `payment_method_in_use`, `category_in_use`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
+| `409` | A business rule blocks the change | `payment_method_in_use`, `payment_method_has_history`, `category_in_use`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
 | `403` | Needs a fresh passkey check | `reauth_required` |
 | `410` | Expired invite | `invite_expired` |
 | `422` | Invalid input (shape, lengths, ranges, cross-field rules) | `validation_error`, `odometer_not_increasing`, `invalid_recovery_code`, `invite_invalid`, `passkey_invalid` |

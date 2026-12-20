@@ -241,6 +241,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Payment Methods
+         * @description Every card, archived ones included (`is_active: false`), by quincena then name.
+         */
+        get: operations["list_payment_methods_api_payment_methods_get"];
+        put?: never;
+        /** Create Payment Method */
+        post: operations["create_payment_method_api_payment_methods_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payment-methods/{payment_method_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Payment Method */
+        get: operations["read_payment_method_api_payment_methods__payment_method_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Payment Method
+         * @description Only for a card added by mistake; one with history is archived instead (409).
+         */
+        delete: operations["delete_payment_method_api_payment_methods__payment_method_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Payment Method
+         * @description Edit, archive (`is_active: false`) or reactivate (`is_active: true`) a card.
+         */
+        patch: operations["update_payment_method_api_payment_methods__payment_method_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -384,6 +430,76 @@ export interface components {
         PasskeyUpdate: {
             /** Device Label */
             device_label?: string | null;
+        };
+        /**
+         * PaymentMethodCreate
+         * @description POST /api/payment-methods. Every field is required: a new card has no defaults.
+         */
+        PaymentMethodCreate: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["PaymentMethodKind"];
+            /**
+             * Pay Half
+             * @enum {integer}
+             */
+            pay_half: 1 | 2;
+            /** Statement Cut Day */
+            statement_cut_day: number;
+            /** Due Day */
+            due_day: number;
+        };
+        /**
+         * PaymentMethodKind
+         * @description Postgres enum `payment_method_kind`. A label only: it changes no behavior.
+         * @enum {string}
+         */
+        PaymentMethodKind: "credit_card" | "store_card";
+        /** PaymentMethodList */
+        PaymentMethodList: {
+            /** Items */
+            items: components["schemas"]["PaymentMethodRead"][];
+        };
+        /** PaymentMethodRead */
+        PaymentMethodRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            kind: components["schemas"]["PaymentMethodKind"];
+            /**
+             * Pay Half
+             * @enum {integer}
+             */
+            pay_half: 1 | 2;
+            /** Statement Cut Day */
+            statement_cut_day: number;
+            /** Due Day */
+            due_day: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+        };
+        /**
+         * PaymentMethodUpdate
+         * @description PATCH /api/payment-methods/{id}. `is_active: false` archives, `true` reactivates.
+         */
+        PaymentMethodUpdate: {
+            /** Name */
+            name?: string | null;
+            kind?: components["schemas"]["PaymentMethodKind"] | null;
+            /** Pay Half */
+            pay_half?: (1 | 2) | null;
+            /** Statement Cut Day */
+            statement_cut_day?: number | null;
+            /** Due Day */
+            due_day?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
         /**
          * PendingInviteRead
@@ -1290,6 +1406,262 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_payment_methods_api_payment_methods_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_payment_method_api_payment_methods_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_payment_method_api_payment_methods__payment_method_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_payment_method_api_payment_methods__payment_method_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_payment_method_api_payment_methods__payment_method_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_method_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentMethodRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

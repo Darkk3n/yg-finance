@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Passkey, Session, User
 from app.services import invites
-from tests.auth_helpers import get_options, register
+from tests.auth_helpers import get_options, switch_to_beto
 from tests.fake_authenticator import FakeAuthenticator
 
 
@@ -41,15 +41,6 @@ async def ana_household_id(db_session: AsyncSession) -> uuid.UUID:
     )
     assert household_id is not None
     return household_id
-
-
-async def switch_to_beto(api_client: AsyncClient, db_session: AsyncSession) -> None:
-    """Log Ana out and register Beto, in a household of his own, on the same client."""
-    await api_client.delete("/api/sessions/current")
-    household = await invites.create_household(db_session, "Otra casa")
-    created = await invites.create_invite(db_session, household.id, "beto@example.com")
-    response = await register(api_client, FakeAuthenticator(), created.token, name="Beto")
-    assert response.status_code == 201, response.text
 
 
 # --- Profile ------------------------------------------------------------------------------

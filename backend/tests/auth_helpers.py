@@ -3,7 +3,9 @@
 from typing import Any
 
 from httpx import AsyncClient, Response
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.services import invites
 from tests.fake_authenticator import FakeAuthenticator
 
 
@@ -28,3 +30,12 @@ async def register(
             "credential": authenticator.create(options),
         },
     )
+
+
+async def switch_to_beto(api_client: AsyncClient, db_session: AsyncSession) -> None:
+    """Log Ana out and register Beto, in a household of his own, on the same client."""
+    await api_client.delete("/api/sessions/current")
+    household = await invites.create_household(db_session, "Otra casa")
+    created = await invites.create_invite(db_session, household.id, "beto@example.com")
+    response = await register(api_client, FakeAuthenticator(), created.token, name="Beto")
+    assert response.status_code == 201, response.text
