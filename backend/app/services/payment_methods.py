@@ -10,11 +10,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import ApiError
 from app.models import PaymentMethod
+from app.services.unique_names import commit_checking_name
 
 # The partial unique index on (household_id, lower(name)) of app/models/payment_methods.py.
 _NAME_INDEX = "uq_payment_methods_household_id_name"
@@ -52,7 +52,7 @@ async def create_payment_method(
     # The schema (PaymentMethodCreate) decides which keys can be there.
     payment_method = PaymentMethod(household_id=household_id, created_by_user_id=user_id, **fields)
     db.add(payment_method)
-    await _commit_checking_name(db)
+    await _commit(db)
     return payment_method
 
 
@@ -77,7 +77,7 @@ async def update_payment_method(
             raise ApiError(409, "payment_method_in_use", details={"items": charges})
     for field, value in changes.items():
         setattr(payment_method, field, value)
-    await _commit_checking_name(db)
+    await _commit(db)
     return payment_method
 
 
@@ -110,18 +110,5 @@ async def has_history(db: AsyncSession, payment_method: PaymentMethod) -> bool:
     return False
 
 
-async def _commit_checking_name(db: AsyncSession) -> None:
-    """Commit; a name already used in the household becomes 409 `payment_method_name_taken`.
-
-    The database's unique index decides, so two saves at the same moment can't both pass a check
-    made beforehand. Like catching DbUpdateException around SaveChangesAsync in EF Core.
-    """
-    try:
-        await db.commit()
-    except IntegrityError as error:
-        await db.rollback()
-        # `error.orig` is the driver's exception (psycopg); `diag` holds Postgres' error fields.
-        constraint = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
-        if constraint == _NAME_INDEX:
-            raise ApiError(409, "payment_method_name_taken", field="name") from error
-        raise
+async def _commit(db: AsyncSession) -> None:
+    await commit_checking_name(db, index=_NAME_INDEX, code="payment_method_name_taken")

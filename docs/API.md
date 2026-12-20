@@ -50,8 +50,9 @@ Every action of the UI maps onto a resource change:
 | "¿Cambió el monto?" → Cambiar desde | `POST /api/incomes/{id}/amount-changes` `{"amount": "19500.00", "effective_month": "2027-01"}` | Closes the old row (`end_month`) and creates the new one with `replaces_id`; returns the new row (`201`). Same for `/api/recurring-expenses/{id}/amount-changes` and `/api/budgets/{id}/amount-changes`. |
 | "¿Cambió el monto?" → Corregir | `PATCH /api/incomes/{id}` `{"amount": "19500.00"}` | A plain correction, in place. |
 | Historial of an item | `GET /api/incomes/{id}/history` | Earlier rows linked by `replaces_id`. |
-| Reorder categories | `PUT /api/categories/order` `{"ids": ["…", "…"]}` | The order is a resource of its own. |
-| Rename / delete category | `PATCH` / `DELETE /api/categories/{id}` | Delete is blocked while a fund or budget uses it: `409 category_in_use`. |
+| Categorías | `GET /api/categories` → `{"items": [{"id", "name", "covered_by"}]}` | In the household's order (`sort_order`, used by every picker). `covered_by`: the name of the set-aside fund that covers it, or `null`. `POST` `{"name"}` adds one at the end. A name already used, ignoring case: `409 category_name_taken` with `field: "name"`. |
+| Reorder categories | `PUT /api/categories/order` `{"ids": ["…", "…"]}` → the list in the new order | The order is a resource of its own. `ids` must hold every category of the household exactly once; otherwise (e.g. the other person added or deleted one meanwhile) `409 category_order_outdated`, and the UI reloads the list. |
+| Rename / delete category | `PATCH` `{"name"}` / `DELETE /api/categories/{id}` | Delete is a soft delete, blocked while a fund covers it or a budget uses it: `409 category_in_use` with `details` `{"funds": ["Comida y Despensa"], "budgets": 0}`. |
 | Who is signed in | `GET /api/me` → `{"id", "display_name", "email"}` | The frontend calls it at startup; `401` means show Entrar. |
 | Change my name | `PATCH /api/me` `{"display_name": "…"}` | The email can't change (it is the passkeys' user name). |
 | List my llaves de acceso | `GET /api/me/passkeys` → `{"items": [{"id", "device_label", "created_at", "last_used_at", "is_current"}]}` | `is_current`: the passkey this session signed in with ("Este dispositivo"); after adding one on this device, the new one. |
@@ -122,7 +123,7 @@ Every error has the same body:
 |---|---|---|
 | `401` | No valid session | `not_authenticated` |
 | `404` | Not found, deleted, **or in another household** (never reveal that it exists) | `not_found` |
-| `409` | A business rule blocks the change | `payment_method_in_use`, `payment_method_has_history`, `category_in_use`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
+| `409` | A business rule blocks the change | `payment_method_in_use`, `payment_method_has_history`, `category_in_use`, `category_order_outdated`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
 | `403` | Needs a fresh passkey check | `reauth_required` |
 | `410` | Expired invite | `invite_expired` |
 | `422` | Invalid input (shape, lengths, ranges, cross-field rules) | `validation_error`, `odometer_not_increasing`, `invalid_recovery_code`, `invite_invalid`, `passkey_invalid` |
