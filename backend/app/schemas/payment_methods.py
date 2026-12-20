@@ -1,16 +1,13 @@
 """Request and response bodies for cards (`/api/payment-methods`; "tarjetas" in the UI)."""
 
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
 from app.models import PaymentMethodKind
-from app.schemas.common import Name, RequestModel, UpdateModel
+from app.schemas.common import Name, PayHalf, RequestModel, UpdateModel
 
-# `Literal[1, 2]` accepts only those two values, and OpenAPI shows them as an enum, so the
-# generated TypeScript type is `1 | 2` rather than `number`.
-PayHalf = Literal[1, 2]
 # A day of the month; days past the end of a short month mean its last day (DATA_MODEL §6.1).
 DayOfMonth = Annotated[int, Field(ge=1, le=31)]
 

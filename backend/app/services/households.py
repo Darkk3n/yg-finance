@@ -2,10 +2,12 @@
 
 import uuid
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import periods
 from app.models import Household, Invite, User
 
 
@@ -41,3 +43,9 @@ async def get_overview(db: AsyncSession, household_id: uuid.UUID) -> HouseholdOv
         members=members,
         pending_invites=list(latest_by_email.values()),
     )
+
+
+async def current_month(db: AsyncSession, household_id: uuid.UUID) -> date:
+    """This month in the household's time zone (DATA_MODEL §2: America/Mexico_City)."""
+    household = await db.get_one(Household, household_id)
+    return periods.current_month(household.timezone)

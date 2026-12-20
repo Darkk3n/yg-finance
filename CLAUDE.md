@@ -44,7 +44,7 @@ v1 is **online-only**. Show a loading state while saving and a toast when the AP
 
 The roadmap lives in **GitHub issues** (`Darkk3n/yg-finance`): one issue per build step, its pieces as sub-issues. Closed issues record what each piece did and its commits (`gh issue view <n>`); git history has the rest. This section keeps only where we are and what isn't obvious from the code.
 
-**Now:** step 4 (#29). 4a done (#30). **Next: 4b Ingresos API (#31).**
+**Now:** step 4 (#29). 4a (#30) and 4b (#31) done. **Next: 4c Gastos fijos API (#32)**: reuse the 4b pieces (`Month`, `Money`, `Notes`, `UpdateModel.nullable_fields`, `ApiError.invalid_field`, `app/periods.py`); move the amount-change / history chain logic of `app/services/incomes.py` into a shared module now that it has a second user.
 
 **Build order** (issue numbers)
 0. Verify the dev environment (#1, done).
