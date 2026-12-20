@@ -410,6 +410,7 @@ The spreadsheet's layout is the target: **rows = items, columns = pay periods**,
   2. One section per payment method, ordered by `pay_half` then name. Rows inside: its recurring expenses, its installment plans (each row shows `n/total` progress per cell, e.g. `3/18`; in the payoff month the cell holds the payoff amount, marked as paid off, and later cells are empty), and one **"One-off"** row per payment method that sums `expenses` for each period (expandable to the individual expenses, like the sheet's "Contado" detail lists).
   - Each section has a subtotal per period (sheet rows 53–55).
 - `total_outflow` per period (sheet row 49) and `balance` = income − outflow per period (sheet row 50).
+- `has_income`: whether the viewed user has any non-deleted `incomes` row. When false, `income` and `balance` are null and the UI shows outflows only (§9).
 - Cells with no charge are omitted/null, not 0.
 - Amounts follow the per-person rules of §6.3 (shared rows count at 50%; the response marks such rows as shared).
 
@@ -466,7 +467,7 @@ Example rows:
 - Categories are a new list (§5.3); the sheet's column A labels are card names, not categories.
 - Shared expenses (`responsible_user_id IS NULL`) are always split 50/50.
 - Fixed set-aside amounts (e.g. "Comida y Despensa" for Supermercado) stay in the forecast; the cash/debit purchases paid from them are logged for budgets only and don't count in the forecast (§5.0, `covers_category_id`).
-- The forecast is generic per user (`user_id` parameter, defaults to the current user; either user can view the other's). **No user-specific logic anywhere** — no hardcoded user IDs, emails or names in code. Initially only one user enters income; a user with no `incomes` rows sees "No income set up yet" plus their outflows. Enabling the second user later is purely data, no code change.
+- The forecast is generic per user (`user_id` parameter, defaults to the current user; either user can view the other's). **No user-specific logic anywhere** — no hardcoded user IDs, emails or names in code. **Income is optional per person.** A user with no `incomes` rows (non-deleted, any date) gets an expenses-only view: Inicio shows their outflows instead of a balance and the forecast has no income or balance rows (UI_DESIGN §4.1, §4.6); nothing in setup requires an income. There is no flag or setting: the presence of income rows decides it, so adding or removing income switches the view with no code change. Same for the Inicio summary endpoint when it's built (`has_income`, like §6.5).
 - The main forecast screen is a **multi-year grid like the spreadsheet** (§6.5). UI design is defined in `docs/UI_DESIGN.md` (build step 1d).
 - Single currency: MXN.
 

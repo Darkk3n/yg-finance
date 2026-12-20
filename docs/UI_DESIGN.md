@@ -143,11 +143,16 @@ Layout, top to bottom:
 1. **Header:** caption with the current quincena range ("Quincena del 1 al 15 de diciembre") over the large title "Inicio".
 2. **Quincena card:** "Te queda esta quincena" with the balance in `display` size (red with `−` if negative); a caption with the days left until payday ("Faltan 9 días para el 15 dic"); below a separator, Ingreso (in `income` color) and Gastos side by side.
 3. **Siguiente quincena row:** label, date range and the next quincena's balance; the whole row opens Pronóstico.
+
+**Without income** (the signed-in user has no `incomes` rows; income is optional per person, DATA_MODEL §9): items 2 and 3 change, the rest stays.
+- **Quincena card:** "Tus gastos esta quincena" with the user's share of outflows in `display` size (`ink`, never red: it is not a balance); the same days-to-payday caption; below the separator, **Tarjetas** and **Efectivo / débito** side by side instead of Ingreso and Gastos.
+- **Siguiente quincena row:** the next quincena's outflows instead of its balance ("Gastos" under the amount).
+- Nothing to switch on: adding a first income turns the card into the balance version, deleting the last one turns it back. No setting, no user-specific code.
 4. **Budget warnings** (from step 7): one row per category at ≥ 90% of its budget, in `warning` color; opens Presupuestos. Hidden when there are none or budgets aren't built yet.
 5. **Últimos gastos:** the 5 most recent expenses (any group, by `spent_on` then `created_at`), "Ver todos" opens Gastos. Two-line rows, **plain text, no category icons:** description (truncated with ellipsis) plus an "Ambos" badge if shared; second line "<card or Efectivo / débito> · <date>" ("Hoy", "Ayer", else "5 dic"); amount right-aligned. Tapping a row opens the expense detail.
 
 States:
-- **First use** (no incomes or no payment methods yet): the quincena card and next-quincena row are replaced by a **"Configura tu quincena" checklist**: Agrega tus tarjetas → ingresos → gastos fijos → meses sin intereses; each row opens that screen, done steps show a check and strike-through. The checklist disappears once there are cards and at least one income.
+- **First use** (the household has no payment methods yet): the quincena card and next-quincena row are replaced by a **"Configura tu quincena" checklist**: Agrega tus tarjetas → ingresos (labelled "opcional") → gastos fijos → meses sin intereses; each row opens that screen, done steps show a check and strike-through. The income step is checked when the signed-in user has an income. The checklist disappears once there are cards; income is never required.
 - **No expenses:** Últimos gastos shows "Aún no hay gastos. Toca ＋ para registrar el primero."
 - **Loading:** skeleton blocks with the same shapes as the cards and rows (no spinner over the whole screen).
 - **Error:** the affected card shows "No se pudo cargar" with a "Reintentar" button; the rest of the screen stays usable.
@@ -230,26 +235,26 @@ The forecast grid of DATA_MODEL §6.5. Amounts are **the viewed person's share**
 - **Shared rows:** "Ambos" badge next to the name.
 - **"Contado"** (the sheet's word, kept on purpose): sum of the logged `expenses` of that group per quincena, excluding covered cash/debit expenses. Collapsed by default; expanding it adds one muted, indented row per expense ("Cinépolis · 3 dic") with its amount in its quincena column.
 - **Cells:** see §6 (no `$`, empty instead of 0, tabular figures, right-aligned).
-- **Sticky:** first column sticky on horizontal scroll; header rows sticky on vertical scroll; on desktop the Total gastos and Saldo rows are sticky at the bottom of the grid area so the balance is always visible.
+- **Sticky:** first column sticky on horizontal scroll; header rows sticky on vertical scroll; on desktop the Total gastos and Saldo rows (just Total gastos without income) are sticky at the bottom of the grid area so the total is always visible.
 - **Tapping/clicking a cell:** on a recurring or installment row opens that item's edit screen; on "Contado" toggles its detail; on an expense detail row opens Editar gasto. Desktop highlights the hovered row and column.
 - **Range:** starts at the **current month** (no past quincenas by default) and runs to the end month of DATA_MODEL §6.5 (the last installment, but at least 6 months ahead). A range button ("Dic 2026 – Jun 2027") lets the user change start and end months (including past ones). A **"Hoy"** button scrolls back to the current quincena.
-- **Person switch:** segmented control **Yo | <other person's display name>**, default "Yo" (either user can view the other's forecast, DATA_MODEL §9). If the viewed person has no incomes: the Ingreso row shows "Sin ingresos registrados" and the balance is just the outflows.
+- **Person switch:** segmented control **Yo | <other person's display name>**, default "Yo" (either user can view the other's forecast, DATA_MODEL §9). If the viewed person has no incomes, the grid is **expenses only**: no Ingreso and no Saldo rows, Total gastos is the last row, and the caption adds "Sin ingresos registrados: solo se muestran gastos." (no negative "balance" that means nothing).
 
 **Desktop:** full content width (exception to the 720 px column, §2). Toolbar: title + caption on the left; person switch, range, "Contraer todo" and "Hoy" on the right.
 
 **Phone and `tablet` width:** two views of the same data, with a toggle in the header ("Ver cuadrícula" / "Ver quincena"); the choice is remembered on the device. The phone starts in the quincena view; the `tablet` width (iPad mini portrait) starts in the grid, with the desktop toolbar wrapping onto a second row and sections expanded.
-- **Default: one quincena at a time.** Period switcher "‹ Quincena del 16 al 31 dic ›" (starts at the current quincena); a summary card with **Saldo** in large type (red if negative) and Ingreso / Gastos below; then one grouped list per section (only sections with charges in that quincena), the section subtotal in its header, rows with name, `n/total` and "Ambos" where they apply, amount on the right. "Contado" rows expand to their expenses.
+- **Default: one quincena at a time.** Period switcher "‹ Quincena del 16 al 31 dic ›" (starts at the current quincena); a summary card with **Saldo** in large type (red if negative) and Ingreso / Gastos below (without income: **Gastos** in large type, `ink`, with Tarjetas / Efectivo / débito below); then one grouped list per section (only sections with charges in that quincena), the section subtotal in its header, rows with name, `n/total` and "Ambos" where they apply, amount on the right. "Contado" rows expand to their expenses.
 - **Grid:** the grid above in a horizontally scrolling card (about 3 quincenas visible); sections start collapsed on phone.
 - The phone is mainly for entering expenses; the full review happens on desktop.
 
-States: loading shows a skeleton grid (header + grey bars); error shows "No se pudo cargar el pronóstico" + "Reintentar"; no data at all (no incomes, cards or recurring expenses) shows the same "Configura tu quincena" checklist as Inicio.
+States: loading shows a skeleton grid (header + grey bars); error shows "No se pudo cargar el pronóstico" + "Reintentar"; no data at all (no cards or recurring expenses) shows the same "Configura tu quincena" checklist as Inicio.
 
 ### 4.7 Ingresos
 
 Mockups: canvas page "Pantallas: Ingresos y Gastos fijos".
 
 **List** (`/incomes`, pushed from Más; back button "‹ Más", **＋** at the top right opens Nuevo ingreso).
-- Caption: "Cada ingreso cuenta en el Pronóstico de quien lo recibe."
+- Caption: "Cada ingreso cuenta en el Pronóstico de quien lo recibe. Es opcional: sin ingresos, Inicio y Pronóstico muestran solo gastos."
 - Grouped by who receives it (`user_id`): "Tuyos" first, then the other person's display name.
 - Rows: name; "<frecuencia> · desde <mes>" (plus " · hasta <mes>" when it has an end, or the single date for "Una vez": "Una sola vez · 15 dic 2026"); amount right-aligned with "por quincena" / "por mes" under it (nothing for "Una vez").
 - Only items active now or in the future are listed. Ended ones go in a collapsed **"Terminados (n)"** row at the bottom. Rows superseded by an amount change are not listed: they show in the item's Historial.
