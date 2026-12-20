@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RecoverRouteImport } from './routes/recover'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppExpensesRouteImport } from './routes/_app/expenses'
 import { Route as AppForecastRouteImport } from './routes/_app/forecast'
 import { Route as AppMoreRouteImport } from './routes/_app/more'
@@ -40,6 +41,11 @@ const RecoverRoute = RecoverRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCategoriesRoute = AppCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExpensesRoute = AppExpensesRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/recover': typeof RecoverRoute
+  '/categories': typeof AppCategoriesRoute
   '/expenses': typeof AppExpensesRoute
   '/forecast': typeof AppForecastRoute
   '/more': typeof AppMoreRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/recover': typeof RecoverRoute
+  '/categories': typeof AppCategoriesRoute
   '/expenses': typeof AppExpensesRoute
   '/forecast': typeof AppForecastRoute
   '/more': typeof AppMoreRoute
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/recover': typeof RecoverRoute
+  '/_app/categories': typeof AppCategoriesRoute
   '/_app/expenses': typeof AppExpensesRoute
   '/_app/forecast': typeof AppForecastRoute
   '/_app/more': typeof AppMoreRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/recover'
+    | '/categories'
     | '/expenses'
     | '/forecast'
     | '/more'
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/recover'
+    | '/categories'
     | '/expenses'
     | '/forecast'
     | '/more'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/recover'
+    | '/_app/categories'
     | '/_app/expenses'
     | '/_app/forecast'
     | '/_app/more'
@@ -214,6 +226,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/categories': {
+      id: '/_app/categories'
+      path: '/categories'
+      fullPath: '/categories'
+      preLoaderRoute: typeof AppCategoriesRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/expenses': {
@@ -296,6 +315,7 @@ const AppPaymentMethodsRouteWithChildren =
   AppPaymentMethodsRoute._addFileChildren(AppPaymentMethodsRouteChildren)
 
 interface AppRouteChildren {
+  AppCategoriesRoute: typeof AppCategoriesRoute
   AppExpensesRoute: typeof AppExpensesRoute
   AppForecastRoute: typeof AppForecastRoute
   AppMoreRoute: typeof AppMoreRoute
@@ -306,6 +326,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppCategoriesRoute: AppCategoriesRoute,
   AppExpensesRoute: AppExpensesRoute,
   AppForecastRoute: AppForecastRoute,
   AppMoreRoute: AppMoreRoute,

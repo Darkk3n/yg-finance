@@ -24,6 +24,10 @@ interface TextFieldDialogProps {
   inputType?: 'text' | 'email'
   /** A destructive action between Guardar and Cancelar (e.g. "Eliminar llave de acceso"). */
   destructiveAction?: { label: string; onClick: () => void }
+  /** An error from the server for this field (e.g. "Ya existe…"), shown under it. */
+  error?: string
+  /** Called when the user edits the field, so the parent can clear `error`. */
+  onEdit?: () => void
 }
 
 /**
@@ -55,9 +59,12 @@ const DialogBody = ({
   busyLabel = es.common.saving,
   inputType = 'text',
   destructiveAction,
+  error: serverError,
+  onEdit,
 }: TextFieldDialogProps & { busy: boolean }) => {
   const [value, setValue] = useState(initialValue)
-  const [error, setError] = useState<string | null>(null)
+  const [localError, setError] = useState<string | null>(null)
+  const error = localError ?? serverError ?? null
   const inputRef = useRef<HTMLInputElement>(null)
   const formId = useId()
   const errorId = useId()
@@ -94,6 +101,7 @@ const DialogBody = ({
             onChange={(event) => {
               setValue(event.target.value)
               setError(null)
+              onEdit?.()
             }}
             aria-label={label}
             aria-invalid={error ? true : undefined}

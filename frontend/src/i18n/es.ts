@@ -177,6 +177,37 @@ export const es = {
   more: {
     settings: 'Configuración',
     account: 'Cuenta',
+    version: (version: string) => `Finanzas YG · versión ${version}`,
+  },
+
+  categories: {
+    title: 'Categorías',
+    caption: 'Toca una para cambiarle el nombre.',
+    editCaption: 'Arrastra para cambiar el orden en que aparecen.',
+    edit: 'Editar',
+    done: 'Listo',
+    add: 'Agregar categoría',
+    empty: 'Aún no hay categorías',
+    coveredBy: (fund: string) => `La cubre el fondo ${fund}`,
+    newTitle: 'Nueva categoría',
+    renameTitle: 'Cambiar nombre',
+    name: 'Nombre',
+    nameTaken: 'Ya existe una categoría con ese nombre',
+    added: 'Categoría agregada',
+    renamed: 'Categoría guardada',
+    orderSaved: 'Orden guardado',
+    orderOutdated: 'La lista cambió en otro dispositivo. Revisa el orden y vuelve a intentarlo.',
+    move: (name: string) => `Mover ${name}`,
+    moveHint: 'Usa las flechas arriba y abajo para moverla.',
+    deleteLabel: (name: string) => `Eliminar ${name}`,
+    deleteConfirm: (name: string) => `¿Eliminar «${name}»?`,
+    deleteMessage: 'Ya no aparecerá al registrar gastos. Los gastos que ya la tienen la conservan.',
+    deleting: 'Eliminando…',
+    deleted: 'Categoría eliminada',
+    inUseTitle: 'No se puede eliminar',
+    inUseFund: (name: string, fund: string) =>
+      `${name} la cubre el fondo ${fund}. Cambia o termina el fondo antes de eliminarla.`,
+    inUseBudget: (name: string) => `${name} tiene un presupuesto. Termínalo antes de eliminarla.`,
   },
 
   paymentMethods: {
