@@ -15,7 +15,11 @@ from app.models.auth import (
     User,
 )
 from app.models.categories import Category
+from app.models.incomes import Income
+from app.models.installment_plans import InstallmentPlan
 from app.models.payment_methods import PaymentMethod, PaymentMethodKind
+from app.models.recurrence import RecurrenceKind
+from app.models.recurring_expenses import RecurringExpense
 
 __all__ = [
     "AuthAttempt",
@@ -23,11 +27,15 @@ __all__ = [
     "Category",
     "ChallengePurpose",
     "Household",
+    "Income",
+    "InstallmentPlan",
     "Invite",
     "Passkey",
     "PaymentMethod",
     "PaymentMethodKind",
     "RecoveryCode",
+    "RecurrenceKind",
+    "RecurringExpense",
     "Session",
     "User",
 ]

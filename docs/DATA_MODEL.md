@@ -256,6 +256,9 @@ CREATE INDEX ix_expenses_responsible ON expenses (household_id, responsible_user
 - `end_month >= start_month` when present.
 - `recurrence = 'one_time'` ⇒ `end_month = start_month` and `pay_half` is set.
 - `recurrence = 'monthly'` ⇒ `pay_half` set, or inherited from the payment method at creation.
+- `recurrence = 'every_pay_period'` ⇔ `pay_half IS NULL` (it happens in both halves). For a recurring expense on a card, `pay_half` is copied from the card at creation.
+- A recurring expense on a card can't be `every_pay_period` (a card is paid once a month, UI_DESIGN §4.8), and only a cash/debit one can be a fund (`covers_category_id` ⇒ `payment_method_id IS NULL`).
+- All of the above, plus first-day-of-month columns and the payoff range below, are also CHECK constraints (migration `87b85c6d503a`).
 - An amount change (e.g. "Camioneta" 5500 → 6000) is **not** an UPDATE of `amount`: set `end_month` on the old row, insert a new row with `replaces_id` pointing to it. History stays intact.
 - Text length limits (Pydantic `max_length`; the columns stay `TEXT`): names (payment methods, categories, incomes, recurring expenses, installment plans, vehicles, fuel stations, household) 40 characters; `expenses.description` 60; `users.display_name` 30; notes 500; passkey `device_label` 40. Leading/trailing whitespace is trimmed; empty after trimming = missing.
 - `installment_amount × installment_count` may differ slightly from `total_amount` (rounding). Allow it.
