@@ -1,5 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, Ref } from 'react'
 
+import { useCardBackground } from './Sheet'
+
 export interface FieldError {
   /** The `id` the field's `aria-describedby` points to. */
   id: string
@@ -17,9 +19,10 @@ export const FieldGroup = ({
   children: ReactNode
   errors?: FieldError[]
 }) => {
+  const background = useCardBackground()
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="overflow-hidden rounded-card bg-surface tablet:bg-surface-2">{children}</div>
+      <div className={`overflow-hidden rounded-card ${background}`}>{children}</div>
       {errors.map((error) => (
         <p key={error.id} id={error.id} className="px-3.5 text-caption text-negative">
           {error.message}

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { UserRound } from 'lucide-react'
+import { CreditCard, UserRound } from 'lucide-react'
 import { useState } from 'react'
 
 import { NetworkError } from '../../api/client'
@@ -31,6 +31,10 @@ const MoreScreen = () => {
   return (
     <Screen title={es.nav.more}>
       <p className="text-ink-muted">{es.placeholder.comingInStep(3)}</p>
+
+      <ListSection title={es.more.settings}>
+        <ListRow icon={CreditCard} title={es.paymentMethods.title} to="/payment-methods" />
+      </ListSection>
 
       <ListSection title={es.more.account}>
         <ListRow icon={UserRound} title={es.account.title} to="/account" />

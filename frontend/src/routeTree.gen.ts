@@ -16,9 +16,12 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppExpensesRouteImport } from './routes/_app/expenses'
 import { Route as AppForecastRouteImport } from './routes/_app/forecast'
 import { Route as AppMoreRouteImport } from './routes/_app/more'
+import { Route as AppPaymentMethodsRouteImport } from './routes/_app/payment-methods'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AppAccountIndexRouteImport } from './routes/_app/account.index'
 import { Route as AppAccountRecoveryCodesRouteImport } from './routes/_app/account.recovery-codes'
+import { Route as AppPaymentMethodsPaymentMethodIdRouteImport } from './routes/_app/payment-methods.$paymentMethodId'
+import { Route as AppPaymentMethodsNewRouteImport } from './routes/_app/payment-methods.new'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -54,6 +57,11 @@ const AppMoreRoute = AppMoreRouteImport.update({
   path: '/more',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPaymentMethodsRoute = AppPaymentMethodsRouteImport.update({
+  id: '/payment-methods',
+  path: '/payment-methods',
+  getParentRoute: () => AppRoute,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -69,6 +77,17 @@ const AppAccountRecoveryCodesRoute = AppAccountRecoveryCodesRouteImport.update({
   path: '/account/recovery-codes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPaymentMethodsPaymentMethodIdRoute =
+  AppPaymentMethodsPaymentMethodIdRouteImport.update({
+    id: '/$paymentMethodId',
+    path: '/$paymentMethodId',
+    getParentRoute: () => AppPaymentMethodsRoute,
+  } as any)
+const AppPaymentMethodsNewRoute = AppPaymentMethodsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppPaymentMethodsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -77,8 +96,11 @@ export interface FileRoutesByFullPath {
   '/expenses': typeof AppExpensesRoute
   '/forecast': typeof AppForecastRoute
   '/more': typeof AppMoreRoute
+  '/payment-methods': typeof AppPaymentMethodsRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/payment-methods/$paymentMethodId': typeof AppPaymentMethodsPaymentMethodIdRoute
+  '/payment-methods/new': typeof AppPaymentMethodsNewRoute
   '/account/': typeof AppAccountIndexRoute
 }
 export interface FileRoutesByTo {
@@ -87,9 +109,12 @@ export interface FileRoutesByTo {
   '/expenses': typeof AppExpensesRoute
   '/forecast': typeof AppForecastRoute
   '/more': typeof AppMoreRoute
+  '/payment-methods': typeof AppPaymentMethodsRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
   '/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/payment-methods/$paymentMethodId': typeof AppPaymentMethodsPaymentMethodIdRoute
+  '/payment-methods/new': typeof AppPaymentMethodsNewRoute
   '/account': typeof AppAccountIndexRoute
 }
 export interface FileRoutesById {
@@ -100,9 +125,12 @@ export interface FileRoutesById {
   '/_app/expenses': typeof AppExpensesRoute
   '/_app/forecast': typeof AppForecastRoute
   '/_app/more': typeof AppMoreRoute
+  '/_app/payment-methods': typeof AppPaymentMethodsRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/_app/payment-methods/$paymentMethodId': typeof AppPaymentMethodsPaymentMethodIdRoute
+  '/_app/payment-methods/new': typeof AppPaymentMethodsNewRoute
   '/_app/account/': typeof AppAccountIndexRoute
 }
 export interface FileRouteTypes {
@@ -114,8 +142,11 @@ export interface FileRouteTypes {
     | '/expenses'
     | '/forecast'
     | '/more'
+    | '/payment-methods'
     | '/invite/$token'
     | '/account/recovery-codes'
+    | '/payment-methods/$paymentMethodId'
+    | '/payment-methods/new'
     | '/account/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -124,9 +155,12 @@ export interface FileRouteTypes {
     | '/expenses'
     | '/forecast'
     | '/more'
+    | '/payment-methods'
     | '/invite/$token'
     | '/'
     | '/account/recovery-codes'
+    | '/payment-methods/$paymentMethodId'
+    | '/payment-methods/new'
     | '/account'
   id:
     | '__root__'
@@ -136,9 +170,12 @@ export interface FileRouteTypes {
     | '/_app/expenses'
     | '/_app/forecast'
     | '/_app/more'
+    | '/_app/payment-methods'
     | '/invite/$token'
     | '/_app/'
     | '/_app/account/recovery-codes'
+    | '/_app/payment-methods/$paymentMethodId'
+    | '/_app/payment-methods/new'
     | '/_app/account/'
   fileRoutesById: FileRoutesById
 }
@@ -200,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMoreRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/payment-methods': {
+      id: '/_app/payment-methods'
+      path: '/payment-methods'
+      fullPath: '/payment-methods'
+      preLoaderRoute: typeof AppPaymentMethodsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -221,13 +265,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountRecoveryCodesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/payment-methods/$paymentMethodId': {
+      id: '/_app/payment-methods/$paymentMethodId'
+      path: '/$paymentMethodId'
+      fullPath: '/payment-methods/$paymentMethodId'
+      preLoaderRoute: typeof AppPaymentMethodsPaymentMethodIdRouteImport
+      parentRoute: typeof AppPaymentMethodsRoute
+    }
+    '/_app/payment-methods/new': {
+      id: '/_app/payment-methods/new'
+      path: '/new'
+      fullPath: '/payment-methods/new'
+      preLoaderRoute: typeof AppPaymentMethodsNewRouteImport
+      parentRoute: typeof AppPaymentMethodsRoute
+    }
   }
 }
+
+interface AppPaymentMethodsRouteChildren {
+  AppPaymentMethodsPaymentMethodIdRoute: typeof AppPaymentMethodsPaymentMethodIdRoute
+  AppPaymentMethodsNewRoute: typeof AppPaymentMethodsNewRoute
+}
+
+const AppPaymentMethodsRouteChildren: AppPaymentMethodsRouteChildren = {
+  AppPaymentMethodsPaymentMethodIdRoute: AppPaymentMethodsPaymentMethodIdRoute,
+  AppPaymentMethodsNewRoute: AppPaymentMethodsNewRoute,
+}
+
+const AppPaymentMethodsRouteWithChildren =
+  AppPaymentMethodsRoute._addFileChildren(AppPaymentMethodsRouteChildren)
 
 interface AppRouteChildren {
   AppExpensesRoute: typeof AppExpensesRoute
   AppForecastRoute: typeof AppForecastRoute
   AppMoreRoute: typeof AppMoreRoute
+  AppPaymentMethodsRoute: typeof AppPaymentMethodsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppAccountRecoveryCodesRoute: typeof AppAccountRecoveryCodesRoute
   AppAccountIndexRoute: typeof AppAccountIndexRoute
@@ -237,6 +309,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppExpensesRoute: AppExpensesRoute,
   AppForecastRoute: AppForecastRoute,
   AppMoreRoute: AppMoreRoute,
+  AppPaymentMethodsRoute: AppPaymentMethodsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppAccountRecoveryCodesRoute: AppAccountRecoveryCodesRoute,
   AppAccountIndexRoute: AppAccountIndexRoute,

@@ -56,6 +56,11 @@ export function parseIsoDate(value: string): CalendarDate {
   return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) }
 }
 
+export function toIsoDate(date: CalendarDate): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.year}-${pad(date.month)}-${pad(date.day)}`
+}
+
 /** Today's date in the household time zone, as "YYYY-MM-DD". */
 export function todayIsoDate(now: Date = new Date()): string {
   // en-CA formats as YYYY-MM-DD.

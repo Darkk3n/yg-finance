@@ -60,6 +60,8 @@
   /* Motion (UI_DESIGN §7). Under reduced motion, components switch to fade-in. */
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-dialog-in: dialog-in 200ms ease-out;
+  --animate-sheet-up: sheet-up 350ms cubic-bezier(0.32, 0.72, 0, 1);
+  --animate-modal-in: modal-in 200ms ease-out;
 
   @keyframes fade-in {
     from {
@@ -72,6 +74,21 @@
     from {
       opacity: 0;
       scale: 1.05;
+    }
+  }
+
+  /* Sheets on the phone slide up from the bottom (§7). */
+  @keyframes sheet-up {
+    from {
+      translate: 0 100%;
+    }
+  }
+
+  /* Sheets as centered modals on tablet / lg: fade and scale 0.96 → 1 (§7). */
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
     }
   }
 }

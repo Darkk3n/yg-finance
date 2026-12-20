@@ -24,6 +24,12 @@ export const es = {
     loadError: 'No se pudo cargar',
     back: (to: string) => `‹ ${to}`,
     dismiss: 'Cerrar aviso',
+    choose: 'Elegir',
+    shortMonthDay: 'Si el mes es más corto, cuenta el último día.',
+    // Closing a sheet with edited fields (UI_DESIGN §5).
+    discardTitle: '¿Descartar los cambios?',
+    discard: 'Descartar',
+    keepEditing: 'Seguir editando',
   },
 
   dates: {
@@ -139,6 +145,9 @@ export const es = {
     codeRequired: 'Escribe un código',
     deviceNameRequired: 'Escribe un nombre para la llave de acceso',
     codeLength: (n: number) => `Escribe los ${n} caracteres del código`,
+    payHalfRequired: 'Elige cuándo se paga',
+    cutDayRequired: 'Elige el día de corte',
+    dueDayRequired: 'Elige la fecha límite de pago',
     tooLong: (max: number) => `Usa máximo ${max} caracteres`,
   },
 
@@ -166,7 +175,60 @@ export const es = {
   },
 
   more: {
+    settings: 'Configuración',
     account: 'Cuenta',
+  },
+
+  paymentMethods: {
+    title: 'Tarjetas',
+    caption: 'Cada tarjeta se paga siempre en la misma quincena.',
+    add: 'Agregar tarjeta',
+    empty: 'Aún no tienes tarjetas',
+    groups: { 1: 'Se pagan el 15', 2: 'Se pagan a fin de mes' },
+    archivedGroup: (n: number) => `Archivadas (${n})`,
+    kinds: { credit_card: 'Crédito', store_card: 'Departamental' },
+    rowDetail: (kind: string, cut: number, due: number) =>
+      `${kind} · corta el ${cut} · límite el ${due}`,
+    newTitle: 'Nueva tarjeta',
+    editTitle: 'Editar tarjeta',
+    name: 'Nombre',
+    namePlaceholder: 'BBVA, Liverpool…',
+    kind: 'Tipo',
+    payHalf: 'Se paga',
+    payHalfOptions: { 1: 'El 15', 2: 'A fin de mes' },
+    cutDay: 'Día de corte',
+    dueDay: 'Fecha límite de pago',
+    daysCaption:
+      'Vienen en tu estado de cuenta. Una compra hecha el día de corte ya pasa al siguiente.',
+    previewTitle: 'Así se pagan tus compras',
+    previewRange: (from: string, to: string) => `Del ${from} al ${to}`,
+    previewPaid: (paid: string, due: string) => `se pagan el ${paid} · vence el ${due}`,
+    lateTitle: 'Pagarías tarde',
+    lateMessage: (closes: string, due: string, paid: string) =>
+      `El estado de cuenta que corta el ${closes} vence el ${due}, pero lo pagarías hasta el ${paid}.`,
+    // `half` is the other quincena: 1 → "el 15", 2 → "a fin de mes".
+    lateHint: (half: 1 | 2, date: string) =>
+      `Si se paga ${half === 1 ? 'el 15' : 'a fin de mes'}, llegas a tiempo (${date}).`,
+    keepsPeriods: 'Los gastos ya registrados conservan su quincena.',
+    saved: 'Tarjeta guardada',
+    nameTaken: 'Ya tienes una tarjeta con ese nombre',
+    archive: 'Archivar tarjeta',
+    archiving: 'Archivando…',
+    archived: 'Tarjeta archivada',
+    reactivate: 'Reactivar tarjeta',
+    reactivating: 'Reactivando…',
+    reactivated: 'Tarjeta reactivada',
+    inUseTitle: 'No se puede archivar',
+    inUseMessage: (name: string, items: string) =>
+      `${name} todavía tiene: ${items}. Termínalos o cámbialos de tarjeta antes de archivarla.`,
+    delete: 'Eliminar tarjeta',
+    deleteConfirm: (name: string) => `¿Eliminar «${name}»?`,
+    deleteMessage: 'Solo para una tarjeta agregada por error. No se puede deshacer.',
+    deleting: 'Eliminando…',
+    deleted: 'Tarjeta eliminada',
+    hasHistoryTitle: 'No se puede eliminar',
+    hasHistoryMessage: 'Esta tarjeta ya tiene movimientos registrados. Archívala en su lugar.',
+    notFound: 'Esta tarjeta ya no existe.',
   },
 
   account: {
