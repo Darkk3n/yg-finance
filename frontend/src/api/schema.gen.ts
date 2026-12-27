@@ -434,13 +434,100 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recurring-expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recurring Expenses
+         * @description Every recurring expense (its newest row), ended ones included (`is_ended`), by name.
+         */
+        get: operations["list_recurring_expenses_api_recurring_expenses_get"];
+        put?: never;
+        /** Create Recurring Expense */
+        post: operations["create_recurring_expense_api_recurring_expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring-expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Recurring Expense */
+        get: operations["read_recurring_expense_api_recurring_expenses__expense_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Recurring Expense
+         * @description For a recurring expense entered by mistake: deletes it with its history.
+         */
+        delete: operations["delete_recurring_expense_api_recurring_expenses__expense_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Recurring Expense
+         * @description Edit a recurring expense. `amount` here is a correction in place ("Corregir").
+         */
+        patch: operations["update_recurring_expense_api_recurring_expenses__expense_id__patch"];
+        trace?: never;
+    };
+    "/api/recurring-expenses/{expense_id}/amount-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Recurring Expense Amount
+         * @description The amount changes from `effective_month` on; the old amount stays in the history.
+         *     Returns the new row (the recurring expense from now on).
+         */
+        post: operations["change_recurring_expense_amount_api_recurring_expenses__expense_id__amount_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring-expenses/{expense_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recurring Expense History
+         * @description Earlier amounts of this recurring expense, newest first.
+         */
+        get: operations["recurring_expense_history_api_recurring_expenses__expense_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
          * AmountChangeCreate
-         * @description POST /api/incomes/{id}/amount-changes: "¿Cambió el monto?" → "Cambiar desde <mes>".
+         * @description POST /api/<collection>/{id}/amount-changes: "¿Cambió el monto?" → "Cambiar desde <mes>".
          */
         AmountChangeCreate: {
             /** Amount */
@@ -877,6 +964,113 @@ export interface components {
          * @enum {string}
          */
         RecurrenceKind: "every_pay_period" | "monthly" | "one_time";
+        /**
+         * RecurringExpenseCreate
+         * @description POST /api/recurring-expenses.
+         *
+         *     With a card, `pay_half` is ignored (it's the card's) and `every_pay_period` is refused;
+         *     without one, the rules are those of incomes. The service applies them, because a PATCH must
+         *     follow them too.
+         */
+        RecurringExpenseCreate: {
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: number | string;
+            /** Responsible User Id */
+            responsible_user_id: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Payment Method Id */
+            payment_method_id?: string | null;
+            recurrence: components["schemas"]["RecurrenceKind"];
+            /** Pay Half */
+            pay_half?: (1 | 2) | null;
+            /**
+             * Start Month
+             * @example 2027-01
+             */
+            start_month: string;
+            /** End Month */
+            end_month?: string | null;
+            /** Covers Category Id */
+            covers_category_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** RecurringExpenseList */
+        RecurringExpenseList: {
+            /** Items */
+            items: components["schemas"]["RecurringExpenseRead"][];
+        };
+        /** RecurringExpenseRead */
+        RecurringExpenseRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Amount */
+            amount: string;
+            /** Responsible User Id */
+            responsible_user_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Payment Method Id */
+            payment_method_id: string | null;
+            recurrence: components["schemas"]["RecurrenceKind"];
+            /** Pay Half */
+            pay_half: (1 | 2) | null;
+            /**
+             * Start Month
+             * @example 2027-01
+             */
+            start_month: string;
+            /** End Month */
+            end_month: string | null;
+            /** Covers Category Id */
+            covers_category_id: string | null;
+            /** Covers Category Name */
+            covers_category_name: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Replaces Id */
+            replaces_id: string | null;
+            /** Is Ended */
+            is_ended: boolean;
+        };
+        /**
+         * RecurringExpenseUpdate
+         * @description PATCH /api/recurring-expenses/{id}. Sending `amount` is "Corregir": a fix in place, with no
+         *     history. A real change of amount is `POST /api/recurring-expenses/{id}/amount-changes`.
+         */
+        RecurringExpenseUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Amount */
+            amount?: number | string | null;
+            /** Responsible User Id */
+            responsible_user_id?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Payment Method Id */
+            payment_method_id?: string | null;
+            recurrence?: components["schemas"]["RecurrenceKind"] | null;
+            /** Pay Half */
+            pay_half?: (1 | 2) | null;
+            /** Start Month */
+            start_month?: string | null;
+            /** End Month */
+            end_month?: string | null;
+            /** Covers Category Id */
+            covers_category_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /**
          * RegisterChallengeCreate
          * @description Register a passkey with an invite (`invite_token`), with a recovery code (`email` +
@@ -2615,6 +2809,364 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncomeList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_recurring_expenses_api_recurring_expenses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_recurring_expense_api_recurring_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringExpenseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_recurring_expense_api_recurring_expenses__expense_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_recurring_expense_api_recurring_expenses__expense_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_recurring_expense_api_recurring_expenses__expense_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringExpenseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    change_recurring_expense_amount_api_recurring_expenses__expense_id__amount_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AmountChangeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recurring_expense_history_api_recurring_expenses__expense_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringExpenseList"];
                 };
             };
             /** @description Unauthorized */
