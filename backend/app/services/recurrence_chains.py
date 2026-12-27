@@ -50,7 +50,11 @@ async def list_newest[Row: (Income, RecurringExpense)](
     # `aliased` = the same table under a second name, to compare a row with other rows of the
     # same table (≈ joining a table to itself with two aliases in SQL).
     newer = aliased(model)
-    replaced = exists().where(newer.replaces_id == model.id, newer.deleted_at.is_(None))
+    replaced = exists().where(
+        newer.replaces_id == model.id,
+        newer.household_id == household_id,
+        newer.deleted_at.is_(None),
+    )
     result = await db.scalars(
         select(model)
         .where(model.household_id == household_id, model.deleted_at.is_(None), ~replaced)
@@ -76,7 +80,11 @@ async def get_newest_for_update[Row: (Income, RecurringExpense)](
     """
     row = await _get(db, model, household_id, row_id, lock=True)
     newer = await db.scalar(
-        select(model.id).where(model.replaces_id == row.id, model.deleted_at.is_(None))
+        select(model.id).where(
+            model.replaces_id == row.id,
+            model.household_id == household_id,
+            model.deleted_at.is_(None),
+        )
     )
     if newer is not None:
         raise ApiError(409, _SUPERSEDED_CODES[model])
@@ -181,7 +189,11 @@ async def _earlier_rows[Row: (Income, RecurringExpense)](
     previous_id = row.replaces_id
     while previous_id is not None:
         previous = await db.scalar(
-            select(model).where(model.id == previous_id, model.deleted_at.is_(None))
+            select(model).where(
+                model.id == previous_id,
+                model.household_id == row.household_id,
+                model.deleted_at.is_(None),
+            )
         )
         if previous is None:
             break
