@@ -11,13 +11,8 @@ from app.api.deps import CurrentUser
 from app.db import get_session
 from app.errors import ErrorResponse
 from app.models import Income
-from app.schemas.incomes import (
-    AmountChangeCreate,
-    IncomeCreate,
-    IncomeList,
-    IncomeRead,
-    IncomeUpdate,
-)
+from app.schemas.common import AmountChangeCreate
+from app.schemas.incomes import IncomeCreate, IncomeList, IncomeRead, IncomeUpdate
 from app.services import households, incomes
 
 router = APIRouter(prefix="/incomes", tags=["incomes"], responses={401: {"model": ErrorResponse}})

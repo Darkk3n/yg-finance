@@ -43,13 +43,6 @@ class IncomeUpdate(UpdateModel):
     notes: Notes | None = None
 
 
-class AmountChangeCreate(RequestModel):
-    """POST /api/incomes/{id}/amount-changes: "¿Cambió el monto?" → "Cambiar desde <mes>"."""
-
-    amount: Money
-    effective_month: Month  # the first month with the new amount
-
-
 class IncomeRead(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
