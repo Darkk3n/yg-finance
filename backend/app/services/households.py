@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import periods
+from app.errors import ApiError
 from app.models import Household, Invite, User
 
 
@@ -49,3 +50,14 @@ async def current_month(db: AsyncSession, household_id: uuid.UUID) -> date:
     """This month in the household's time zone (DATA_MODEL §2: America/Mexico_City)."""
     household = await db.get_one(Household, household_id)
     return periods.current_month(household.timezone)
+
+
+async def check_member(
+    db: AsyncSession, household_id: uuid.UUID, user_id: uuid.UUID, *, field: str
+) -> None:
+    """A user id sent in the body (as `field`) must be someone in the caller's household."""
+    member = await db.scalar(
+        select(User.id).where(User.id == user_id, User.household_id == household_id)
+    )
+    if member is None:
+        raise ApiError.invalid_field(field, "not_in_household")

@@ -9,11 +9,12 @@ that changes data is one complete change and commits (except the seed, see below
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import ApiError
-from app.models import Category
+from app.models import Category, RecurringExpense
+from app.services import households
 from app.services.unique_names import commit_checking_name
 
 # The starting list for every new household, in this order. Spanish: users see these names.
@@ -69,6 +70,14 @@ async def get_category(
     if category is None:
         raise ApiError(404, "not_found")
     return category
+
+
+async def names_by_id(db: AsyncSession, household_id: uuid.UUID) -> dict[uuid.UUID, str]:
+    """Every category's name, deleted ones included: items keep showing the category they had."""
+    result = await db.execute(
+        select(Category.id, Category.name).where(Category.household_id == household_id)
+    )
+    return {category_id: name for category_id, name in result}
 
 
 async def create_category(
@@ -135,11 +144,21 @@ async def delete_category(
 
 async def covering_funds(db: AsyncSession, category: Category) -> list[str]:
     """Names of the active or future recurring expenses whose `covers_category_id` is this
-    category (set-aside funds, DATA_MODEL §5.0).
-
-    Recurring expenses arrive in step 4, which fills this in; until then nothing covers it.
-    """
-    return []
+    category (set-aside funds, DATA_MODEL §5.0), each once and in order."""
+    this_month = await households.current_month(db, category.household_id)
+    names = await db.scalars(
+        select(RecurringExpense.name)
+        .where(
+            RecurringExpense.household_id == category.household_id,
+            RecurringExpense.covers_category_id == category.id,
+            RecurringExpense.deleted_at.is_(None),
+            or_(RecurringExpense.end_month.is_(None), RecurringExpense.end_month >= this_month),
+        )
+        .order_by(func.lower(RecurringExpense.name), RecurringExpense.start_month)
+    )
+    # After an amount change set for a future month, the old row and the new one are both still
+    # active or future. `dict.fromkeys` drops the repeats and keeps the order ≈ Distinct().
+    return list(dict.fromkeys(names))
 
 
 async def budget_count(db: AsyncSession, category: Category) -> int:

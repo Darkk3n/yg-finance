@@ -111,3 +111,10 @@ class UpdateModel(RequestModel):
         if value is None and info.field_name not in cls.nullable_fields:
             raise ValueError("this field cannot be null")
         return value
+
+
+class AmountChangeCreate(RequestModel):
+    """POST /api/<collection>/{id}/amount-changes: "¿Cambió el monto?" → "Cambiar desde <mes>"."""
+
+    amount: Money
+    effective_month: Month  # the first month with the new amount
