@@ -1,10 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ChevronRight, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Plus } from 'lucide-react'
 
 import { paymentMethodsQuery, type PaymentMethod } from '../../api/paymentMethods'
-import { ListRow, ListSection, SectionError, SkeletonRows } from '../../components/List'
+import {
+  CollapsedGroup,
+  ListRow,
+  ListSection,
+  SectionError,
+  SkeletonRows,
+} from '../../components/List'
 import { Screen } from '../../components/Screen'
 import { es } from '../../i18n/es'
 
@@ -84,7 +89,14 @@ const CardGroups = ({ cards }: { cards: PaymentMethod[] }) => {
           </ListSection>
         ) : null
       })}
-      {archived.length > 0 ? <ArchivedGroup cards={archived} /> : null}
+      {/* Collapsed at the bottom; expanding shows the archived cards (§4.10). */}
+      {archived.length > 0 ? (
+        <CollapsedGroup title={t.archivedGroup(archived.length)}>
+          {archived.map((card) => (
+            <CardRow key={card.id} card={card} />
+          ))}
+        </CollapsedGroup>
+      ) : null}
     </>
   )
 }
@@ -102,30 +114,6 @@ const CardRow = ({ card }: { card: PaymentMethod }) => {
         })
       }
     />
-  )
-}
-
-/** "Archivadas (n)": collapsed at the bottom; expanding shows the archived cards (§4.10). */
-const ArchivedGroup = ({ cards }: { cards: PaymentMethod[] }) => {
-  const [expanded, setExpanded] = useState(false)
-  return (
-    <ListSection>
-      <button
-        type="button"
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-        className="flex min-h-11 w-full items-center justify-between px-4 text-body text-ink active:bg-surface-2"
-      >
-        {t.archivedGroup(cards.length)}
-        <ChevronRight
-          size={16}
-          strokeWidth={1.8}
-          aria-hidden="true"
-          className={`text-ink-muted transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-90' : ''}`}
-        />
-      </button>
-      {expanded ? cards.map((card) => <CardRow key={card.id} card={card} />) : null}
-    </ListSection>
   )
 }
 

@@ -54,7 +54,7 @@ function previousDay(date: CalendarDate): CalendarDate {
 }
 
 /** Payday of a quincena: the 15th, or the month's last day. */
-function payday(year: number, month: number, half: PayHalf): CalendarDate {
+export function payday(year: number, month: number, half: PayHalf): CalendarDate {
   return { year, month, day: half === 1 ? 15 : lastDayOfMonth(year, month) }
 }
 
