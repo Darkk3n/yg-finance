@@ -283,18 +283,23 @@ async def test_edits_keep_the_payoff_inside_the_plan(
 # --- Delete ------------------------------------------------------------------------------------
 
 
-async def test_delete(api_client: AsyncClient, ana: FakeAuthenticator) -> None:
-    plan = await create(api_client, await create_card(api_client))
-    url = f"{URL}/{plan['id']}"
-    await pay_off(api_client, plan, "2026-12")
-    response = await api_client.delete(url)
-    assert response.status_code == 409
-    assert response.json() == {"code": "installment_plan_paid_off"}
+async def test_delete_running_finished_or_paid_off(
+    api_client: AsyncClient, ana: FakeAuthenticator
+) -> None:
+    card = await create_card(api_client)
+    running = await create(api_client, card)
+    finished = await create(api_client, card, installment_count=2)
+    assert finished["is_ended"]
+    paid_off = await create(api_client, card)
+    assert (await pay_off(api_client, paid_off, "2026-12")).status_code == 200
 
-    await api_client.delete(f"{url}/payoff")
-    assert (await api_client.delete(url)).status_code == 204
-    assert (await api_client.get(url)).status_code == 404
-    assert (await api_client.get(URL)).json()["items"] == []
+    for plan in (running, finished, paid_off):
+        url = f"{URL}/{plan['id']}"
+        assert (await api_client.delete(url)).status_code == 204
+        assert (await api_client.get(url)).status_code == 404
+    body = (await api_client.get(URL)).json()
+    assert body["items"] == []
+    assert body["summary"]["remaining_amount"] == "0.00"
 
 
 # --- Cards in use --------------------------------------------------------------------------------
