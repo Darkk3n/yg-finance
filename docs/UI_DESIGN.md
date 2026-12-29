@@ -326,7 +326,7 @@ Mockups: canvas page "Pantallas: Meses sin intereses". One plan is called a **"c
 Edit mode adds, above the form:
 - A **progress card:** "Pagadas <n> de <total>" with "hasta <mes>" and a 6 px bar; "Restan <k> mensualidades" with `remaining_amount`; caption "Siguiente cargo: <amount> el <payday>, con <card>."
 - A **"Liquidar…"** button (accent tint, full width).
-- Below the form: "Registrado por <ti | name> · <date, time>", "Guardar cambios" and a red **"Eliminar compra a meses"** (confirmation dialog saying it also disappears from past quincenas; for plans entered by mistake: a finished or paid-off plan is kept, not deleted).
+- Below the form: "Registrado por <ti | name> · <date, time>", "Guardar cambios" and a red **"Eliminar compra a meses"** (confirmation dialog saying it also disappears from past quincenas; available for every plan, finished and paid-off ones included).
 - Changing amounts, months or first charge updates the plan in place (a plan is a fixed contract; no "¿Cambió el monto?" dialog).
 
 **Liquidar** (second sheet over the edit sheet), title "Liquidar <name>":

@@ -130,11 +130,9 @@ async def undo_payoff(db: AsyncSession, household_id: uuid.UUID, plan_id: uuid.U
 
 
 async def delete_plan(db: AsyncSession, household_id: uuid.UUID, plan_id: uuid.UUID) -> None:
-    """Soft delete a plan entered by mistake: it also disappears from past quincenas. A paid-off
-    plan is kept (DATA_MODEL §5): 409 `installment_plan_paid_off`; undo the payoff first."""
+    """Soft delete a plan, running, finished or paid off: it also disappears from past quincenas
+    (DATA_MODEL §5)."""
     plan = await _get(db, household_id, plan_id, lock=True)
-    if plan.paid_off_month is not None:
-        raise ApiError(409, "installment_plan_paid_off")
     plan.deleted_at = datetime.now(UTC)
     await db.commit()
 

@@ -113,9 +113,9 @@ async def update_installment_plan(
     return await _read(db, user, updated)
 
 
-@router.delete("/{plan_id}", status_code=204, responses=CONFLICT)
+@router.delete("/{plan_id}", status_code=204, responses=NOT_FOUND)
 async def delete_installment_plan(plan_id: uuid.UUID, user: CurrentUser, db: Db) -> None:
-    """For a plan entered by mistake. A paid-off one is kept: 409."""
+    """Deletes the plan, paid off or not, from past quincenas too."""
     await installment_plans.delete_plan(db, user.household_id, plan_id)
 
 

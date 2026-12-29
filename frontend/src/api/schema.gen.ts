@@ -556,7 +556,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Installment Plan
-         * @description For a plan entered by mistake. A paid-off one is kept: 409.
+         * @description Deletes the plan, paid off or not, from past quincenas too.
          */
         delete: operations["delete_installment_plan_api_installment_plans__plan_id__delete"];
         options?: never;
@@ -3584,15 +3584,6 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
