@@ -9,6 +9,7 @@ from app.api import (
     health,
     household,
     incomes,
+    installment_plans,
     invites,
     me,
     payment_methods,
@@ -34,4 +35,5 @@ api_router.include_router(payment_methods.router)
 api_router.include_router(categories.router)
 api_router.include_router(incomes.router)
 api_router.include_router(recurring_expenses.router)
+api_router.include_router(installment_plans.router)
 api_router.include_router(dev.router)  # answers 404 unless DEV_LOGIN is on

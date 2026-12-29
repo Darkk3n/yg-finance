@@ -46,6 +46,12 @@ async def get_overview(db: AsyncSession, household_id: uuid.UUID) -> HouseholdOv
     )
 
 
+async def today(db: AsyncSession, household_id: uuid.UUID) -> date:
+    """Today in the household's time zone (DATA_MODEL §2: America/Mexico_City)."""
+    household = await db.get_one(Household, household_id)
+    return periods.today(household.timezone)
+
+
 async def current_month(db: AsyncSession, household_id: uuid.UUID) -> date:
     """This month in the household's time zone (DATA_MODEL §2: America/Mexico_City)."""
     household = await db.get_one(Household, household_id)

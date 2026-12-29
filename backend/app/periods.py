@@ -1,5 +1,6 @@
-"""Calendar math for months (DATA_MODEL §2.1: a month is stored as its first day)."""
+"""Calendar math for months and quincenas (DATA_MODEL §2.1: a month is stored as its first day)."""
 
+from calendar import monthrange
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -12,7 +13,18 @@ def add_months(month: date, count: int) -> date:
     return date(year, month_index + 1, 1)
 
 
+def payday(month: date, half: int) -> date:
+    """The day a quincena is paid: the 15th (half 1) or the month's last day (half 2)."""
+    # monthrange returns (weekday of the 1st, number of days) ≈ DateTime.DaysInMonth.
+    return month.replace(day=15 if half == 1 else monthrange(month.year, month.month)[1])
+
+
+def today(timezone: str) -> date:
+    """Today in the household's time zone, never UTC (API.md §6): on Dec 31 at 8 p.m. in Mexico
+    City it is already January in UTC."""
+    return datetime.now(ZoneInfo(timezone)).date()
+
+
 def current_month(timezone: str) -> date:
-    """This month in the household's time zone, never UTC (API.md §6): on Dec 31 at 8 p.m. in
-    Mexico City it is already January in UTC."""
-    return datetime.now(ZoneInfo(timezone)).date().replace(day=1)
+    """This month in the household's time zone."""
+    return today(timezone).replace(day=1)
