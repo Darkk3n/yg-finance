@@ -521,6 +521,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/installment-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Installment Plans
+         * @description Every plan, finished and paid-off ones included (`is_ended`), by card then name, with the
+         *     totals of the ones still running.
+         */
+        get: operations["list_installment_plans_api_installment_plans_get"];
+        put?: never;
+        /** Create Installment Plan */
+        post: operations["create_installment_plan_api_installment_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/installment-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Installment Plan */
+        get: operations["read_installment_plan_api_installment_plans__plan_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Installment Plan
+         * @description For a plan entered by mistake. A paid-off one is kept: 409.
+         */
+        delete: operations["delete_installment_plan_api_installment_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Installment Plan */
+        patch: operations["update_installment_plan_api_installment_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/installment-plans/{plan_id}/payoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Pay Off Installment Plan
+         * @description "Liquidar": pays the rest of the plan in `month`. Returns the plan.
+         */
+        put: operations["pay_off_installment_plan_api_installment_plans__plan_id__payoff_put"];
+        post?: never;
+        /**
+         * Undo Installment Plan Payoff
+         * @description "Deshacer liquidación": the installments continue as before.
+         */
+        delete: operations["undo_installment_plan_payoff_api_installment_plans__plan_id__payoff_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -537,6 +605,16 @@ export interface components {
              * @example 2027-01
              */
             effective_month: string;
+        };
+        /** CardMonthlyTotal */
+        CardMonthlyTotal: {
+            /**
+             * Payment Method Id
+             * Format: uuid
+             */
+            payment_method_id: string;
+            /** Monthly Amount */
+            monthly_amount: string;
         };
         /**
          * CategoryCreate
@@ -724,6 +802,143 @@ export interface components {
             /** Notes */
             notes?: string | null;
         };
+        /**
+         * InstallmentPlanCreate
+         * @description POST /api/installment-plans.
+         *
+         *     `installment_amount` is sent, not calculated: banks round differently, so
+         *     `installment_count × installment_amount` may differ from `total_amount`.
+         */
+        InstallmentPlanCreate: {
+            /** Name */
+            name: string;
+            /** Responsible User Id */
+            responsible_user_id: string | null;
+            /**
+             * Payment Method Id
+             * Format: uuid
+             */
+            payment_method_id: string;
+            /** Category Id */
+            category_id?: string | null;
+            /** Total Amount */
+            total_amount: number | string;
+            /** Installment Count */
+            installment_count: number;
+            /** Installment Amount */
+            installment_amount: number | string;
+            /**
+             * First Charge Month
+             * @example 2027-01
+             */
+            first_charge_month: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** InstallmentPlanList */
+        InstallmentPlanList: {
+            /** Items */
+            items: components["schemas"]["InstallmentPlanRead"][];
+            summary: components["schemas"]["InstallmentPlanSummary"];
+        };
+        /** InstallmentPlanRead */
+        InstallmentPlanRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Responsible User Id */
+            responsible_user_id: string | null;
+            /**
+             * Payment Method Id
+             * Format: uuid
+             */
+            payment_method_id: string;
+            /** Category Id */
+            category_id: string | null;
+            /** Category Name */
+            category_name: string | null;
+            /** Total Amount */
+            total_amount: string;
+            /** Installment Count */
+            installment_count: number;
+            /** Installment Amount */
+            installment_amount: string;
+            /**
+             * First Charge Month
+             * @example 2027-01
+             */
+            first_charge_month: string;
+            /** Paid Off Month */
+            paid_off_month: string | null;
+            /** Payoff Amount */
+            payoff_amount: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string | null;
+            /**
+             * Last Month
+             * @example 2027-01
+             */
+            last_month: string;
+            /** Charges Done */
+            charges_done: number;
+            /** Remaining Count */
+            remaining_count: number;
+            /** Remaining Amount */
+            remaining_amount: string;
+            /** Next Charge Month */
+            next_charge_month: string | null;
+            /** Is Ended */
+            is_ended: boolean;
+        };
+        /**
+         * InstallmentPlanSummary
+         * @description The card at the top of the list, and each card group's "al mes". Full amounts, not shares.
+         */
+        InstallmentPlanSummary: {
+            /** Remaining Amount */
+            remaining_amount: string;
+            /** Monthly Amount */
+            monthly_amount: string;
+            /** Active Count */
+            active_count: number;
+            /** Monthly By Card */
+            monthly_by_card: components["schemas"]["CardMonthlyTotal"][];
+        };
+        /**
+         * InstallmentPlanUpdate
+         * @description PATCH /api/installment-plans/{id}: edits the plan in place. Paying it off is `/payoff`.
+         */
+        InstallmentPlanUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Responsible User Id */
+            responsible_user_id?: string | null;
+            /** Payment Method Id */
+            payment_method_id?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Total Amount */
+            total_amount?: number | string | null;
+            /** Installment Count */
+            installment_count?: number | null;
+            /** Installment Amount */
+            installment_amount?: number | string | null;
+            /** First Charge Month */
+            first_charge_month?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** InviteRead */
         InviteRead: {
             /** Email */
@@ -882,6 +1097,19 @@ export interface components {
             due_day?: number | null;
             /** Is Active */
             is_active?: boolean | null;
+        };
+        /**
+         * PayoffPut
+         * @description PUT /api/installment-plans/{id}/payoff ("Liquidar").
+         */
+        PayoffPut: {
+            /**
+             * Month
+             * @example 2027-01
+             */
+            month: string;
+            /** Amount */
+            amount: number | string;
         };
         /**
          * PendingInviteRead
@@ -3180,6 +3408,362 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_installment_plans_api_installment_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentPlanList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_installment_plan_api_installment_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallmentPlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentPlanRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_installment_plan_api_installment_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentPlanRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_installment_plan_api_installment_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_installment_plan_api_installment_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallmentPlanUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentPlanRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    pay_off_installment_plan_api_installment_plans__plan_id__payoff_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoffPut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallmentPlanRead"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    undo_installment_plan_payoff_api_installment_plans__plan_id__payoff_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -42,8 +42,10 @@ Every action of the UI maps onto a resource change:
 
 | UI action | Request | Notes |
 |---|---|---|
-| Liquidar a compra a meses | `PUT /api/installment-plans/{id}/payoff` `{"month": "2027-03", "amount": "12450.00"}` | Sets `paid_off_month` + `payoff_amount_override` (DATA_MODEL §5 rules). |
-| Deshacer liquidación | `DELETE /api/installment-plans/{id}/payoff` | Clears `paid_off_month`. |
+| Liquidar a compra a meses | `PUT /api/installment-plans/{id}/payoff` `{"month": "2027-03", "amount": "12450.00"}` | Sets `paid_off_month` + `payoff_amount_override` (DATA_MODEL §5 rules) and returns the plan; again replaces both. A month outside the plan is `422` field `month` code `out_of_range`. |
+| Compras a meses | `GET /api/installment-plans` → `{"items": [{"id", "name", "responsible_user_id", "payment_method_id", "category_id", "category_name", "total_amount", "installment_count", "installment_amount", "first_charge_month", "paid_off_month", "payoff_amount", "notes", "created_at", "created_by_user_id", "last_month", "charges_done", "remaining_count", "remaining_amount", "next_charge_month", "is_ended"}], "summary": {"remaining_amount", "monthly_amount", "active_count", "monthly_by_card": [{"payment_method_id", "monthly_amount"}]}}` | By card (`pay_half`, then name), then plan name; finished ones included (`is_ended`: the last charge, or the payoff, has been paid). The fields from `last_month` on are calculated (DATA_MODEL §6.4). `summary` is the screen's totals, in full amounts: `monthly_amount` adds the installments charged this month, without payoffs. `POST` needs everything except `category_id` and `notes` (`responsible_user_id: null` = "Ambos"); 1 to 120 installments, first charge from 2000 to 2100. `PATCH` accepts `null` for `responsible_user_id`, `category_id` and `notes`; an edit that leaves the payoff month outside the plan is `422` code `payoff_outside_plan`. An archived card can't be chosen, nor charged again by an ended plan: `422` field `payment_method_id` code `archived`. |
+| Eliminar compra a meses | `DELETE /api/installment-plans/{id}` | Soft delete, for a plan entered by mistake. A paid-off plan is kept: `409 installment_plan_paid_off` (undo the payoff first). |
+| Deshacer liquidación | `DELETE /api/installment-plans/{id}/payoff` | Clears `paid_off_month` and the amount; `204`, also when there was nothing to undo. If the plan would charge an archived card again (also possible with a later `PUT`): `409 payment_method_archived`. |
 | Archivar / reactivar tarjeta | `PATCH /api/payment-methods/{id}` `{"is_active": false \| true}` | Archiving is blocked while the card still charges something: `409 payment_method_in_use`. |
 | Tarjetas | `GET /api/payment-methods` → `{"items": [{"id", "name", "kind", "pay_half", "statement_cut_day", "due_day", "is_active", "can_delete"}]}` | Archived cards included; ordered by `pay_half`, then name ignoring case. `POST` needs every field except `is_active` / `can_delete`. A name used by another card of the household, ignoring case: `409 payment_method_name_taken` with `field: "name"`. |
 | Eliminar tarjeta | `DELETE /api/payment-methods/{id}` | Soft delete, only for a card added by mistake: once anything was recorded on it, `409 payment_method_has_history` (archive it instead). `can_delete` tells the UI whether to offer it. |
@@ -129,7 +131,7 @@ Every error has the same body:
 |---|---|---|
 | `401` | No valid session | `not_authenticated` |
 | `404` | Not found, deleted, **or in another household** (never reveal that it exists) | `not_found` |
-| `409` | A business rule blocks the change | `payment_method_in_use`, `payment_method_has_history`, `category_in_use`, `category_order_outdated`, `income_superseded`, `recurring_expense_superseded`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
+| `409` | A business rule blocks the change | `payment_method_in_use`, `payment_method_has_history`, `category_in_use`, `category_order_outdated`, `income_superseded`, `recurring_expense_superseded`, `installment_plan_paid_off`, `payment_method_archived`, `last_passkey`, `payment_method_name_taken`, `category_name_taken`, `budget_exists`, `invite_used` |
 | `403` | Needs a fresh passkey check | `reauth_required` |
 | `410` | Expired invite | `invite_expired` |
 | `422` | Invalid input (shape, lengths, ranges, cross-field rules) | `validation_error`, `odometer_not_increasing`, `invalid_recovery_code`, `invite_invalid`, `passkey_invalid` |
@@ -137,7 +139,7 @@ Every error has the same body:
 | `500` | Unexpected error (logged; never leaks details) | `internal_error` |
 | `503` | Database unreachable | `database_unavailable` |
 
-- Rules a service checks against stored data (e.g. a person, card or category in the body that isn't in the household or was deleted, an amount-change month out of range) answer `422 validation_error` in the same `fields` shape as Pydantic's, with their own field `code` (`not_in_household`, `out_of_range`, `end_before_start`, `not_allowed_with_card`, `archived`).
+- Rules a service checks against stored data (e.g. a person, card or category in the body that isn't in the household or was deleted, an amount-change month out of range) answer `422 validation_error` in the same `fields` shape as Pydantic's, with their own field `code` (`not_in_household`, `out_of_range`, `end_before_start`, `not_allowed_with_card`, `archived`, `payoff_outside_plan`).
 - Name conflicts and other field-level business errors add `"field"` to the body (`{"code": "category_name_taken", "field": "name"}`) so the form can show the message under the field.
 - `403` is used only for `reauth_required` (signed in, but the action needs a fresh passkey check). There are no roles, and other households' data is answered with `404`.
 

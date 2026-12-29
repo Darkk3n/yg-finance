@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from app.periods import add_months, current_month
+from app.periods import add_months, current_month, payday
 
 
 @pytest.mark.parametrize(
@@ -23,3 +23,16 @@ def test_add_months(month: date, count: int, expected: date) -> None:
 
 def test_current_month_is_a_first_day() -> None:
     assert current_month("America/Mexico_City").day == 1
+
+
+@pytest.mark.parametrize(
+    ("month", "half", "expected"),
+    [
+        (date(2026, 12, 1), 1, date(2026, 12, 15)),
+        (date(2026, 12, 1), 2, date(2026, 12, 31)),
+        (date(2027, 2, 1), 2, date(2027, 2, 28)),
+        (date(2028, 2, 1), 2, date(2028, 2, 29)),  # leap year
+    ],
+)
+def test_payday(month: date, half: int, expected: date) -> None:
+    assert payday(month, half) == expected

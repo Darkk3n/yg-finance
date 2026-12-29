@@ -13,7 +13,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import ApiError
-from app.models import PaymentMethod, RecurrenceKind, RecurringExpense
+from app.installments import plan_progress
+from app.models import InstallmentPlan, PaymentMethod, RecurrenceKind, RecurringExpense
 from app.services import households
 from app.services.unique_names import commit_checking_name
 
@@ -48,6 +49,21 @@ async def get_payment_method(
     if payment_method is None:
         raise ApiError(404, "not_found")
     return payment_method
+
+
+async def find_card(db: AsyncSession, household_id: uuid.UUID, card_id: uuid.UUID) -> PaymentMethod:
+    """The card a planning item sends as `payment_method_id`. Unlike `get_payment_method`, a wrong
+    id is a 422 on that field: 404 is for a wrong id in the URL."""
+    card = await db.scalar(
+        select(PaymentMethod).where(
+            PaymentMethod.id == card_id,
+            PaymentMethod.household_id == household_id,
+            PaymentMethod.deleted_at.is_(None),
+        )
+    )
+    if card is None:
+        raise ApiError.invalid_field("payment_method_id", "not_in_household")
+    return card
 
 
 async def create_payment_method(
@@ -100,11 +116,10 @@ async def delete_payment_method(
 
 async def active_charges(db: AsyncSession, payment_method: PaymentMethod) -> list[str]:
     """What the card still charges: active or future recurring expenses and installment plans,
-    as labels for the "No se puede archivar" dialog ("Refrigerador (4 de 12)", "Seguro (mensual)").
-
-    Installment plans are added in step 4d.
+    as labels for the "No se puede archivar" dialog ("Seguro (mensual)", "Refrigerador (4 de 12)").
     """
-    this_month = await households.current_month(db, payment_method.household_id)
+    today = await households.today(db, payment_method.household_id)
+    this_month = today.replace(day=1)
     expenses = await db.scalars(
         select(RecurringExpense)
         .where(
@@ -117,25 +132,44 @@ async def active_charges(db: AsyncSession, payment_method: PaymentMethod) -> lis
     )
     labels = [f"{expense.name} ({_RECURRENCE_LABELS[expense.recurrence]})" for expense in expenses]
     # An amount change set for a future month leaves two rows of the same item: list it once.
-    return list(dict.fromkeys(labels))
+    labels = list(dict.fromkeys(labels))
+
+    plans = await db.scalars(
+        select(InstallmentPlan)
+        .where(
+            InstallmentPlan.household_id == payment_method.household_id,
+            InstallmentPlan.payment_method_id == payment_method.id,
+            InstallmentPlan.deleted_at.is_(None),
+        )
+        .order_by(func.lower(InstallmentPlan.name), InstallmentPlan.first_charge_month)
+    )
+    for plan in plans:
+        progress = plan_progress(plan, payment_method.pay_half, today)
+        if not progress.is_ended:
+            labels.append(f"{plan.name} ({progress.charges_done} de {plan.installment_count})")
+    return labels
 
 
 async def has_history(db: AsyncSession, payment_method: PaymentMethod) -> bool:
     """Whether any recurring expense, installment plan or expense was ever recorded on the card
     (ended ones count; deleted ones, entered by mistake, don't).
 
-    Installment plans are added in step 4d and expenses in step 5.
+    Expenses are added in step 5.
     """
-    recurring_id = await db.scalar(
-        select(RecurringExpense.id)
-        .where(
-            RecurringExpense.household_id == payment_method.household_id,
-            RecurringExpense.payment_method_id == payment_method.id,
-            RecurringExpense.deleted_at.is_(None),
+    # Classes are values, so one query can be written for both tables.
+    for model in (RecurringExpense, InstallmentPlan):
+        found = await db.scalar(
+            select(model.id)
+            .where(
+                model.household_id == payment_method.household_id,
+                model.payment_method_id == payment_method.id,
+                model.deleted_at.is_(None),
+            )
+            .limit(1)
         )
-        .limit(1)
-    )
-    return recurring_id is not None
+        if found is not None:
+            return True
+    return False
 
 
 async def _commit(db: AsyncSession) -> None:

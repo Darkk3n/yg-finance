@@ -9,12 +9,11 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import ApiError
-from app.models import Category, PaymentMethod, RecurrenceKind, RecurringExpense
-from app.services import households, recurrence_chains
+from app.models import RecurrenceKind, RecurringExpense
+from app.services import categories, households, payment_methods, recurrence_chains
 
 
 async def list_recurring_expenses(
@@ -130,14 +129,14 @@ async def _check_references(
 
     category_id = result("category_id")
     if category_id is not None and changed("category_id"):
-        await _check_category(db, household_id, category_id, field="category_id")
+        await categories.check_category(db, household_id, category_id, field="category_id")
 
     covered_id = result("covers_category_id") if card_id is None else None
     if covered_id is not None and (changed("covers_category_id") or not is_ended):
-        await _check_category(db, household_id, covered_id, field="covers_category_id")
+        await categories.check_category(db, household_id, covered_id, field="covers_category_id")
 
     if card_id is not None:
-        card = await _find_card(db, household_id, card_id)
+        card = await payment_methods.find_card(db, household_id, card_id)
         if not card.is_active and (changed("payment_method_id") or not is_ended):
             raise ApiError.invalid_field("payment_method_id", "archived")
         if changed("payment_method_id"):
@@ -147,34 +146,3 @@ async def _check_references(
             values.pop("pay_half", None)
 
     return values
-
-
-async def _check_category(
-    db: AsyncSession, household_id: uuid.UUID, category_id: uuid.UUID, *, field: str
-) -> None:
-    found = await db.scalar(
-        select(Category.id).where(
-            Category.id == category_id,
-            Category.household_id == household_id,
-            Category.deleted_at.is_(None),
-        )
-    )
-    if found is None:
-        raise ApiError.invalid_field(field, "not_in_household")
-
-
-async def _find_card(
-    db: AsyncSession, household_id: uuid.UUID, card_id: uuid.UUID
-) -> PaymentMethod:
-    # Not payment_methods.get_payment_method: a wrong id in the body is a 422 on that field,
-    # while a 404 is for a wrong id in the URL.
-    card = await db.scalar(
-        select(PaymentMethod).where(
-            PaymentMethod.id == card_id,
-            PaymentMethod.household_id == household_id,
-            PaymentMethod.deleted_at.is_(None),
-        )
-    )
-    if card is None:
-        raise ApiError.invalid_field("payment_method_id", "not_in_household")
-    return card

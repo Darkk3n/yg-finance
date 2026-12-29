@@ -72,6 +72,17 @@ async def get_category(
     return category
 
 
+async def check_category(
+    db: AsyncSession, household_id: uuid.UUID, category_id: uuid.UUID, *, field: str
+) -> None:
+    """A category id sent in the body (as `field`) must be one the household still has."""
+    found = await db.scalar(
+        select(Category.id).where(Category.id == category_id, _not_deleted(household_id))
+    )
+    if found is None:
+        raise ApiError.invalid_field(field, "not_in_household")
+
+
 async def names_by_id(db: AsyncSession, household_id: uuid.UUID) -> dict[uuid.UUID, str]:
     """Every category's name, deleted ones included: items keep showing the category they had."""
     result = await db.execute(
