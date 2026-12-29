@@ -25,6 +25,7 @@ export const es = {
     back: (to: string) => `‹ ${to}`,
     dismiss: 'Cerrar aviso',
     choose: 'Elegir',
+    add: 'Agregar',
     shortMonthDay: 'Si el mes es más corto, cuenta el último día.',
     // Closing a sheet with edited fields (UI_DESIGN §5).
     discardTitle: '¿Descartar los cambios?',
@@ -148,6 +149,10 @@ export const es = {
     payHalfRequired: 'Elige cuándo se paga',
     cutDayRequired: 'Elige el día de corte',
     dueDayRequired: 'Elige la fecha límite de pago',
+    amountRequired: 'Escribe un monto mayor a $0',
+    amountInvalid: 'Escribe el monto en pesos, con máximo dos decimales',
+    receivedHalfRequired: 'Elige cuándo se recibe',
+    endBeforeStart: 'Elige un mes igual o posterior a Desde',
     tooLong: (max: number) => `Usa máximo ${max} caracteres`,
   },
 
@@ -174,7 +179,81 @@ export const es = {
           : `Te quedan ${n} códigos`,
   },
 
+  // Code values → labels (UI_DESIGN §9 "Enum labels").
+  enums: {
+    recurrence: { every_pay_period: 'Cada quincena', monthly: 'Mensual', one_time: 'Una vez' },
+    recurrenceDetail: {
+      every_pay_period: 'Cada quincena',
+      monthly: 'Mensual',
+      one_time: 'Una sola vez',
+    },
+    amountSuffix: { every_pay_period: 'por quincena', monthly: 'por mes', one_time: undefined },
+    payHalf: { 1: '15', 2: 'Fin de mes' },
+  },
+
+  // Form controls shared by several screens (UI_DESIGN §5).
+  fields: {
+    amount: 'Monto',
+    amountPlaceholder: '$0.00',
+    notes: 'Notas',
+    noEnd: 'Sin fin',
+    previousYear: 'Año anterior',
+    nextYear: 'Año siguiente',
+    category: 'Categoría',
+    noCategory: 'Sin categoría',
+  },
+
+  // Shared by Ingresos and Gastos fijos (§4.7).
+  recurrence: {
+    label: 'Frecuencia',
+    from: 'Desde',
+    to: 'Hasta',
+    month: 'Mes',
+    since: (month: string) => `desde ${month}`,
+    until: (month: string) => `hasta ${month}`,
+    endedGroup: (n: number) => `Terminados (${n})`,
+    history: 'Historial',
+  },
+
+  amountChange: {
+    title: '¿Cambió el monto?',
+    message: (from: string, to: string) =>
+      `De ${from} a ${to}. El monto anterior queda en el historial y el Pronóstico usa el nuevo desde el mes que elijas.`,
+    startingFrom: 'A partir de',
+    changeFrom: (month: string) => `Cambiar desde ${month}`,
+    correct: 'Corregir: era un error de captura',
+  },
+
+  incomes: {
+    title: 'Ingresos',
+    caption:
+      'Cada ingreso cuenta en el Pronóstico de quien lo recibe. Es opcional: sin ingresos, Inicio y Pronóstico muestran solo gastos.',
+    add: 'Agregar ingreso',
+    empty: 'Aún no hay ingresos',
+    yours: 'Tuyos',
+    noneRegistered: 'Sin ingresos registrados',
+    noneYours: 'Tu Pronóstico muestra solo tus gastos.',
+    noneTheirs: 'Su Pronóstico muestra solo sus gastos.',
+    newTitle: 'Nuevo ingreso',
+    editTitle: 'Editar ingreso',
+    name: 'Nombre',
+    namePlaceholder: 'Sueldo, vales de despensa…',
+    receivedBy: 'Lo recibe',
+    me: 'Yo',
+    payHalf: 'Se recibe el',
+    saved: 'Ingreso guardado',
+    delete: 'Eliminar ingreso',
+    deleteConfirm: (name: string) => `¿Eliminar «${name}»?`,
+    deleteMessage:
+      'Solo para un ingreso agregado por error: también desaparece de las quincenas pasadas. Para terminarlo, elige un mes en “Hasta”.',
+    deleting: 'Eliminando…',
+    deleted: 'Ingreso eliminado',
+    notFound: 'Este ingreso ya no existe.',
+    outdated: 'Este ingreso cambió en otro dispositivo. Ábrelo de nuevo desde la lista.',
+  },
+
   more: {
+    planning: 'Planeación',
     settings: 'Configuración',
     account: 'Cuenta',
     version: (version: string) => `Finanzas YG · versión ${version}`,

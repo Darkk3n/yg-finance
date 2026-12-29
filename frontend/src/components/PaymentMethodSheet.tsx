@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useBlocker, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { TriangleAlert } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
@@ -28,6 +28,7 @@ import { NoticeDialog } from './NoticeDialog'
 import { SegmentedControl } from './SegmentedControl'
 import { Sheet, useCardBackground } from './Sheet'
 import { Spinner } from './Spinner'
+import { useFormSheet } from './useFormSheet'
 
 const t = es.paymentMethods
 const NAME_MAX = 40 // payment_methods.name limit (API and UI_DESIGN §6)
@@ -80,30 +81,10 @@ export const PaymentMethodSheet = ({ card }: { card?: PaymentMethod }) => {
   })
   const { errors, dirtyFields } = form.formState
 
-  // Leaving with edited fields asks first (§5): Cancelar, Escape, the browser back, links.
-  // After a save, archive or delete the sheet closes without asking.
-  const allowLeave = useRef(false)
-  // Read when navigating, not during render. React Hook Form only tracks the formState values
-  // render reads; render reads `dirtyFields`, so that is what this checks.
-  const mustAsk = () => Object.keys(form.formState.dirtyFields).length > 0 && !allowLeave.current
-  const blocker = useBlocker({
-    shouldBlockFn: mustAsk,
-    enableBeforeUnload: mustAsk,
-    withResolver: true,
+  // render reads `dirtyFields`, so React Hook Form tracks it for this check.
+  const { formRef, allowLeave, discardDialog } = useFormSheet({
+    isDirty: () => Object.keys(form.formState.dirtyFields).length > 0,
   })
-
-  // ⌘/Ctrl + Enter saves the open form (§7).
-  const formRef = useRef<HTMLFormElement>(null)
-  useEffect(() => {
-    function onKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault()
-        formRef.current?.requestSubmit()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
 
   function close() {
     void navigate({ to: LIST })
@@ -112,7 +93,7 @@ export const PaymentMethodSheet = ({ card }: { card?: PaymentMethod }) => {
   async function finish(message: string) {
     await queryClient.invalidateQueries({ queryKey: paymentMethodsQuery.queryKey })
     notify.success(message)
-    allowLeave.current = true
+    allowLeave()
     close()
   }
 
@@ -159,7 +140,9 @@ export const PaymentMethodSheet = ({ card }: { card?: PaymentMethod }) => {
         id={formId}
         noValidate
         ref={formRef}
-        onSubmit={form.handleSubmit((values) => save.mutate(values))}
+        onSubmit={form.handleSubmit((values) => {
+          if (!save.isPending) save.mutate(values) // ⌘Enter gets past the disabled fieldset
+        })}
         className="flex flex-1 flex-col"
       >
         {/* A disabled fieldset disables every control in it while saving (§5). */}
@@ -265,15 +248,7 @@ export const PaymentMethodSheet = ({ card }: { card?: PaymentMethod }) => {
 
       {card ? <CardActions card={card} disabled={busy} onDone={finish} /> : null}
 
-      <ConfirmDialog
-        open={blocker.status === 'blocked'}
-        onOpenChange={(open) => !open && blocker.reset?.()}
-        title={es.common.discardTitle}
-        confirmLabel={es.common.discard}
-        cancelLabel={es.common.keepEditing}
-        destructive
-        onConfirm={() => blocker.proceed?.()}
-      />
+      {discardDialog}
     </Sheet>
   )
 }

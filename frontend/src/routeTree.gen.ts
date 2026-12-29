@@ -16,11 +16,14 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppCategoriesRouteImport } from './routes/_app/categories'
 import { Route as AppExpensesRouteImport } from './routes/_app/expenses'
 import { Route as AppForecastRouteImport } from './routes/_app/forecast'
+import { Route as AppIncomesRouteImport } from './routes/_app/incomes'
 import { Route as AppMoreRouteImport } from './routes/_app/more'
 import { Route as AppPaymentMethodsRouteImport } from './routes/_app/payment-methods'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AppAccountIndexRouteImport } from './routes/_app/account.index'
 import { Route as AppAccountRecoveryCodesRouteImport } from './routes/_app/account.recovery-codes'
+import { Route as AppIncomesIncomeIdRouteImport } from './routes/_app/incomes.$incomeId'
+import { Route as AppIncomesNewRouteImport } from './routes/_app/incomes.new'
 import { Route as AppPaymentMethodsPaymentMethodIdRouteImport } from './routes/_app/payment-methods.$paymentMethodId'
 import { Route as AppPaymentMethodsNewRouteImport } from './routes/_app/payment-methods.new'
 
@@ -58,6 +61,11 @@ const AppForecastRoute = AppForecastRouteImport.update({
   path: '/forecast',
   getParentRoute: () => AppRoute,
 } as any)
+const AppIncomesRoute = AppIncomesRouteImport.update({
+  id: '/incomes',
+  path: '/incomes',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMoreRoute = AppMoreRouteImport.update({
   id: '/more',
   path: '/more',
@@ -83,6 +91,16 @@ const AppAccountRecoveryCodesRoute = AppAccountRecoveryCodesRouteImport.update({
   path: '/account/recovery-codes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppIncomesIncomeIdRoute = AppIncomesIncomeIdRouteImport.update({
+  id: '/$incomeId',
+  path: '/$incomeId',
+  getParentRoute: () => AppIncomesRoute,
+} as any)
+const AppIncomesNewRoute = AppIncomesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppIncomesRoute,
+} as any)
 const AppPaymentMethodsPaymentMethodIdRoute =
   AppPaymentMethodsPaymentMethodIdRouteImport.update({
     id: '/$paymentMethodId',
@@ -102,10 +120,13 @@ export interface FileRoutesByFullPath {
   '/categories': typeof AppCategoriesRoute
   '/expenses': typeof AppExpensesRoute
   '/forecast': typeof AppForecastRoute
+  '/incomes': typeof AppIncomesRouteWithChildren
   '/more': typeof AppMoreRoute
   '/payment-methods': typeof AppPaymentMethodsRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/incomes/$incomeId': typeof AppIncomesIncomeIdRoute
+  '/incomes/new': typeof AppIncomesNewRoute
   '/payment-methods/$paymentMethodId': typeof AppPaymentMethodsPaymentMethodIdRoute
   '/payment-methods/new': typeof AppPaymentMethodsNewRoute
   '/account/': typeof AppAccountIndexRoute
@@ -116,11 +137,14 @@ export interface FileRoutesByTo {
   '/categories': typeof AppCategoriesRoute
   '/expenses': typeof AppExpensesRoute
   '/forecast': typeof AppForecastRoute
+  '/incomes': typeof AppIncomesRouteWithChildren
   '/more': typeof AppMoreRoute
   '/payment-methods': typeof AppPaymentMethodsRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/': typeof AppIndexRoute
   '/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/incomes/$incomeId': typeof AppIncomesIncomeIdRoute
+  '/incomes/new': typeof AppIncomesNewRoute
   '/payment-methods/$paymentMethodId': typeof AppPaymentMethodsPaymentMethodIdRoute
   '/payment-methods/new': typeof AppPaymentMethodsNewRoute
   '/account': typeof AppAccountIndexRoute
@@ -133,11 +157,14 @@ export interface FileRoutesById {
   '/_app/categories': typeof AppCategoriesRoute
   '/_app/expenses': typeof AppExpensesRoute
   '/_app/forecast': typeof AppForecastRoute
+  '/_app/incomes': typeof AppIncomesRouteWithChildren
   '/_app/more': typeof AppMoreRoute
   '/_app/payment-methods': typeof AppPaymentMethodsRouteWithChildren
   '/invite/$token': typeof InviteTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/account/recovery-codes': typeof AppAccountRecoveryCodesRoute
+  '/_app/incomes/$incomeId': typeof AppIncomesIncomeIdRoute
+  '/_app/incomes/new': typeof AppIncomesNewRoute
   '/_app/payment-methods/$paymentMethodId': typeof AppPaymentMethodsPaymentMethodIdRoute
   '/_app/payment-methods/new': typeof AppPaymentMethodsNewRoute
   '/_app/account/': typeof AppAccountIndexRoute
@@ -151,10 +178,13 @@ export interface FileRouteTypes {
     | '/categories'
     | '/expenses'
     | '/forecast'
+    | '/incomes'
     | '/more'
     | '/payment-methods'
     | '/invite/$token'
     | '/account/recovery-codes'
+    | '/incomes/$incomeId'
+    | '/incomes/new'
     | '/payment-methods/$paymentMethodId'
     | '/payment-methods/new'
     | '/account/'
@@ -165,11 +195,14 @@ export interface FileRouteTypes {
     | '/categories'
     | '/expenses'
     | '/forecast'
+    | '/incomes'
     | '/more'
     | '/payment-methods'
     | '/invite/$token'
     | '/'
     | '/account/recovery-codes'
+    | '/incomes/$incomeId'
+    | '/incomes/new'
     | '/payment-methods/$paymentMethodId'
     | '/payment-methods/new'
     | '/account'
@@ -181,11 +214,14 @@ export interface FileRouteTypes {
     | '/_app/categories'
     | '/_app/expenses'
     | '/_app/forecast'
+    | '/_app/incomes'
     | '/_app/more'
     | '/_app/payment-methods'
     | '/invite/$token'
     | '/_app/'
     | '/_app/account/recovery-codes'
+    | '/_app/incomes/$incomeId'
+    | '/_app/incomes/new'
     | '/_app/payment-methods/$paymentMethodId'
     | '/_app/payment-methods/new'
     | '/_app/account/'
@@ -249,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppForecastRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/incomes': {
+      id: '/_app/incomes'
+      path: '/incomes'
+      fullPath: '/incomes'
+      preLoaderRoute: typeof AppIncomesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/more': {
       id: '/_app/more'
       path: '/more'
@@ -284,6 +327,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountRecoveryCodesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/incomes/$incomeId': {
+      id: '/_app/incomes/$incomeId'
+      path: '/$incomeId'
+      fullPath: '/incomes/$incomeId'
+      preLoaderRoute: typeof AppIncomesIncomeIdRouteImport
+      parentRoute: typeof AppIncomesRoute
+    }
+    '/_app/incomes/new': {
+      id: '/_app/incomes/new'
+      path: '/new'
+      fullPath: '/incomes/new'
+      preLoaderRoute: typeof AppIncomesNewRouteImport
+      parentRoute: typeof AppIncomesRoute
+    }
     '/_app/payment-methods/$paymentMethodId': {
       id: '/_app/payment-methods/$paymentMethodId'
       path: '/$paymentMethodId'
@@ -300,6 +357,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AppIncomesRouteChildren {
+  AppIncomesIncomeIdRoute: typeof AppIncomesIncomeIdRoute
+  AppIncomesNewRoute: typeof AppIncomesNewRoute
+}
+
+const AppIncomesRouteChildren: AppIncomesRouteChildren = {
+  AppIncomesIncomeIdRoute: AppIncomesIncomeIdRoute,
+  AppIncomesNewRoute: AppIncomesNewRoute,
+}
+
+const AppIncomesRouteWithChildren = AppIncomesRoute._addFileChildren(
+  AppIncomesRouteChildren,
+)
 
 interface AppPaymentMethodsRouteChildren {
   AppPaymentMethodsPaymentMethodIdRoute: typeof AppPaymentMethodsPaymentMethodIdRoute
@@ -318,6 +389,7 @@ interface AppRouteChildren {
   AppCategoriesRoute: typeof AppCategoriesRoute
   AppExpensesRoute: typeof AppExpensesRoute
   AppForecastRoute: typeof AppForecastRoute
+  AppIncomesRoute: typeof AppIncomesRouteWithChildren
   AppMoreRoute: typeof AppMoreRoute
   AppPaymentMethodsRoute: typeof AppPaymentMethodsRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
@@ -329,6 +401,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCategoriesRoute: AppCategoriesRoute,
   AppExpensesRoute: AppExpensesRoute,
   AppForecastRoute: AppForecastRoute,
+  AppIncomesRoute: AppIncomesRouteWithChildren,
   AppMoreRoute: AppMoreRoute,
   AppPaymentMethodsRoute: AppPaymentMethodsRouteWithChildren,
   AppIndexRoute: AppIndexRoute,

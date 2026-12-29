@@ -24,13 +24,18 @@ export const FieldGroup = ({
     <div className="flex flex-col gap-1.5">
       <div className={`overflow-hidden rounded-card ${background}`}>{children}</div>
       {errors.map((error) => (
-        <p key={error.id} id={error.id} className="px-3.5 text-caption text-negative">
-          {error.message}
-        </p>
+        <FieldErrorText key={error.id} {...error} />
       ))}
     </div>
   )
 }
+
+/** The message of an invalid field, under its card or control (§5). */
+export const FieldErrorText = ({ id, message }: FieldError) => (
+  <p id={id} className="px-3.5 text-caption text-negative">
+    {message}
+  </p>
+)
 
 interface TextFieldRowProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string

@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { CreditCard, Tag, UserRound } from 'lucide-react'
+import { CreditCard, Tag, TrendingUp, UserRound } from 'lucide-react'
 import { useState } from 'react'
 
 import { categoriesQuery } from '../../api/categories'
 import { NetworkError } from '../../api/client'
+import { incomesQuery } from '../../api/incomes'
 import { paymentMethodsQuery } from '../../api/paymentMethods'
 import { logOut } from '../../api/session'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -13,13 +14,15 @@ import { Screen } from '../../components/Screen'
 import { es } from '../../i18n/es'
 import { notify } from '../../lib/notify'
 
-// Más (UI_DESIGN §4.11). Planeación (Ingresos, Gastos fijos, Meses sin intereses) is added with
-// those screens in step 4; Presupuestos and Gasolina in steps 7–8.
+// Más (UI_DESIGN §4.11). Planeación gets Gastos fijos and Meses sin intereses with those screens
+// (step 4); Presupuestos and Gasolina in steps 7–8.
 const MoreScreen = () => {
   // Counts on the right of the rows; on error they are just left out (§4.11).
   const cards = useQuery(paymentMethodsQuery)
   const categories = useQuery(categoriesQuery)
   const activeCards = cards.data?.filter((card) => card.is_active).length
+  const incomes = useQuery(incomesQuery)
+  const activeIncomes = incomes.data?.filter((income) => !income.is_ended).length
   const [confirming, setConfirming] = useState(false)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -38,6 +41,10 @@ const MoreScreen = () => {
 
   return (
     <Screen title={es.nav.more}>
+      <ListSection title={es.more.planning}>
+        <ListRow icon={TrendingUp} title={es.incomes.title} value={activeIncomes} to="/incomes" />
+      </ListSection>
+
       <ListSection title={es.more.settings}>
         <ListRow
           icon={CreditCard}

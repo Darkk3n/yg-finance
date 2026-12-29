@@ -1,6 +1,6 @@
 import { Link, type LinkProps } from '@tanstack/react-router'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { es } from '../i18n/es'
 
@@ -20,6 +20,30 @@ export const ListSection = ({
       <div className="overflow-hidden rounded-card bg-surface tablet:bg-surface-2">{children}</div>
       {footer ? <p className="px-4 text-caption text-ink-muted">{footer}</p> : null}
     </section>
+  )
+}
+
+/** A group closed until tapped: "Terminados (3)", "Archivadas (2)" (UI_DESIGN §5). */
+export const CollapsedGroup = ({ title, children }: { title: string; children: ReactNode }) => {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <ListSection>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+        className="flex min-h-11 w-full items-center justify-between px-4 text-body text-ink active:bg-surface-2"
+      >
+        {title}
+        <ChevronRight
+          size={16}
+          strokeWidth={1.8}
+          aria-hidden="true"
+          className={`text-ink-muted transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-90' : ''}`}
+        />
+      </button>
+      {expanded ? children : null}
+    </ListSection>
   )
 }
 

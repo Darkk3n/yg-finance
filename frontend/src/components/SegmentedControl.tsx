@@ -82,7 +82,7 @@ export const SegmentedControl = <T extends string | number>({
               disabled={disabled}
               onClick={() => onChange(option.value)}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className={`truncate rounded-[7px] px-2 text-body active:opacity-70 disabled:opacity-40 ${
+              className={`truncate rounded-[7px] px-1 text-body active:opacity-70 disabled:opacity-40 ${
                 selected
                   ? 'bg-surface font-semibold shadow-[0_1px_3px_rgb(0_0_0/0.12)] dark:bg-[#636366]'
                   : ''
